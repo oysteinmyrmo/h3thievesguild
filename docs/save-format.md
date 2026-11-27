@@ -96,6 +96,40 @@ of its name (`town.rs`). In each record, after the index byte:
 | 69 | u16 | Length of the name |
 | 71 | Bytes | Name |
 
+### Mage guild
+
+The mage guild and its spell research come after the name (`town/mage_guild.rs`). Offsets are
+from the end of the name:
+
+| Offset | Type | Field |
+|---|---|---|
+| 84 | u8 × 5 | Spells shown per guild level: 0 until the level is built, then all of them (5, 4, 3, 2, 1) |
+| 113 | u32 × 5 × 6 | The guild's spells, 6 slots per level, in the order the guild shows them |
+| 320 | u8 × 9 | One bit per spell ID, lowest bit first: the spells that have been in the guild or offered by research |
+| 329 | u32 × 5 × 6 | State of each slot: 1 open to research, 2 researched but not finalized, 0 finalized or no spell |
+| 469 | u8 | 1 on a day the town researched |
+| 470 | u32 | The spell the slot under research held before research began, `0xFFFFFFFF` when no slot is under research |
+
+- Every level is filled at the start of the game, built or not, up to the town's highest level:
+  3 for Stronghold and Fortress, 4 for Castle, Cove and Bulwark, 5 for the others. The first slot
+  of a level above that holds `0xFFFFFFFF`.
+- Only the first 5, 4, 3, 2 and 1 slots of the levels are used; the rest hold leftover bytes.
+  Spell 0 is Summon Boat, a real spell, so the slots that belong to a level are told by its
+  count, not by their values.
+- At the start of the game the spell bit set holds exactly the guild's spells. Each research
+  adds the two spells it offered.
+- When a research is finalized the slot's state becomes 0 and the original spell `0xFFFFFFFF`.
+  A slot researched again before that keeps the spell it held first as its original spell.
+
+Not known yet, for lack of test saves: Tower's Library slot (most likely the sixth), Conflux's
+Aurora Borealis, spells banned on the map, and how many times a slot has been researched.
+
+How it was found: by comparing the 63 daily saves of `test_data/long_game` (HotA 1.7.3), where
+two towns research spells, and checked against the HotA 1.8 saves in `towns`, `factory` and
+`bulwark` and the guild of every town in every test save.
+
+Tests: `crates/h3save/tests/mage_guild.rs`.
+
 ## Hero array
 
 One record per hero, hired or not, in hero ID order (`hero.rs`). In each record:

@@ -30,21 +30,16 @@ From the wiki pages [Mage Guild](https://heroes.thelazy.net/index.php/Mage_Guild
 
 ## What the save holds
 
-Found by comparing the 67 saves of `test_data/long_game` (HotA 1.7.3) day by day, and checked
-against the 1.8 saves in `towns`, `factory` and `bulwark`. Offsets are from the end of the town's
-name, in the part of the town record the parser does not read yet. They are to be confirmed with
-the new test saves below, and then moved to `docs/save-format.md`.
+Found by comparing the 63 saves of `test_data/long_game` (HotA 1.7.3) day by day, and checked
+against the 1.8 saves in `towns`, `factory` and `bulwark`. The guild's spells and research state
+are confirmed by the tests of part 1 and described in
+[the save format](../save-format.md#mage-guild). Two more fields of the town record, at offsets
+from the end of the town's name, are not confirmed and not read:
 
 | Offset | Type | Field |
 |---|---|---|
-| 84 | u8 × 5 | Spells shown per guild level: 0 until the level is built, then all of them, such as `5 4 3 2 0` for a Castle with guild level 4 |
 | 89 | 3 × u64? | Probably the buildings built and allowed; the bits change on the days something is built |
-| 113 | u32 × 5 × 6 | The guild's spells, 6 slots per level, in the order the guild shows them |
-| 320 | 9 bytes | One bit per spell ID: the spells that have been in the guild or offered by research |
-| 329 | u32 × 5 × 6 | State of each slot: 1 open to research, 2 research not finalized, 0 finalized or no spell |
 | 457 | u32 | Changes on each research and only then; most likely the town's research random seed |
-| 469 | u8 | 1 on a day the town researched |
-| 470 | u32 | The original spell of the slot under research, `0xFFFFFFFF` when none is |
 
 What this tells us:
 
@@ -54,8 +49,9 @@ What this tells us:
   empty slot is told by the count, not by the value.
 - The save holds only the guild as it is now. What was researched, and in what order, comes from
   comparing one day's save with the next.
-- The spells research can still offer are those of the level that the town type allows and that
-  are not yet in the bit set. Their order is not in the save: it depends on the seed and on how
+- Each research adds the two spells it offered to the bit set, such as Fireball and Destroy
+  Undead when Backwater researched Fireball. The spells research can still offer are those of the
+  level that the town type allows and that are not yet in the bit set. Their order is not in the save: it depends on the seed and on how
   HotA draws, which is not known.
 
 What `long_game` shows:
@@ -69,11 +65,21 @@ What `long_game` shows:
 ## Part 1: read the guilds
 
 **Behaviour:** `Town::mage_guild` gives, per level, the spells in slot order and how many are
-shown, each slot's state, the original spell of a slot under research, and whether the town
-researched that day.
+shown, each slot's state, the original spell of a slot under research, whether the town
+researched that day, and the spells that have been in the guild or offered by research.
 
-**Tests:** the guilds of the towns in `long_game` against what was seen in game, and the
-research in Backwater and Scar day by day; the new test saves below; the robustness tests.
+**Tests:** the guilds of the towns in `long_game` on the first day and the levels built, the
+research in Backwater and Scar day by day, the guilds of the 1.8 saves in `towns`, `factory`
+and `bulwark`, the guild of every town in every test save, and the robustness tests.
+
+**Done**, except what needs the new test saves below, which is left out until they exist:
+
+- Tower's Library: `GuildLevel::slots` leaves out the sixth slot of each level, which is
+  most likely the Library's.
+- Conflux's Aurora Borealis: how the guild of a Conflux with it is stored.
+- Spells banned on the map: how an empty slot is stored.
+- How many times a slot has been researched, which decides when Town Portal or Dimension Door
+  is offered.
 
 ## Part 2: a view of the guilds
 
