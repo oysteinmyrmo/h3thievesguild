@@ -13,7 +13,8 @@ use common::{Decompressed, data_dir};
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use h3save::savefile::{Error, Format, HEADER_NORMAL, Layout, MAX_DECOMPRESSED_SIZE, decompress};
-use h3save::town::MAX_TOWNS;
+use h3save::town::mage_guild::{self, GUILD_LEVELS, GUILD_SLOTS};
+use h3save::town::{MAX_TOWNS, NAME_OFFSET};
 use h3save::{Date, SaveFile, date, visibility};
 
 /// The samples are HotA 1.8 saves.
@@ -60,6 +61,8 @@ struct Sample {
     /// One past the last byte the parser reads: the end of the tiles each player has seen.
     end: usize,
     towns: Vec<usize>,
+    /// Where each town's name ends: the guild offsets are from there.
+    name_ends: Vec<usize>,
 }
 
 impl Sample {
@@ -74,9 +77,11 @@ impl Sample {
         } = decompressed;
         let save = SaveFile::parse(&data).unwrap();
         let mut towns = Vec::new();
+        let mut name_ends = Vec::new();
         let mut pos = layout.town_count + 1;
         for town in &save.towns {
             towns.push(pos);
+            name_ends.push(pos + 1 + NAME_OFFSET + town.name.len());
             pos += town.record_size();
         }
         assert_eq!(pos, layout.heroes);
@@ -91,6 +96,7 @@ impl Sample {
                 + visibility::OFFSET_AFTER_DATE
                 + save.visibility.tile_count() * visibility::TILE_SIZE,
             towns,
+            name_ends,
         }
     }
 
@@ -117,6 +123,13 @@ impl Sample {
             self.end,
         ];
         out.extend(&self.towns);
+        // The first and last bytes of the guild the parser reads, in the first and last town.
+        for name_end in [self.name_ends.first(), self.name_ends.last()].into_iter().flatten() {
+            out.extend([
+                name_end + mage_guild::SHOWN_OFFSET,
+                name_end + mage_guild::ORIGINAL_SPELL_OFFSET + 4,
+            ]);
+        }
         out
     }
 }
@@ -136,6 +149,16 @@ fn check_consistent(save: &SaveFile, what: &str) {
         assert!(town.owner < 8 || town.owner == 0xFF, "{what}");
         assert!(town.z <= 1, "{what}");
         assert!((1..=32).contains(&town.name.len()), "{what}");
+        let guild = &town.mage_guild;
+        for level in &guild.levels {
+            assert!(level.slots().len() <= GUILD_SLOTS, "{what}");
+            assert!(level.slots().iter().all(|slot| slot.spell.is_some()), "{what}");
+            let _ = (level.is_built(), level.spells().count());
+        }
+        if let Some((level, slot)) = guild.researching() {
+            assert!(level < GUILD_LEVELS && slot < GUILD_SLOTS, "{what}");
+        }
+        assert!(guild.seen_spells().count() <= 72, "{what}");
     }
     // Everything derived from a save must work too.
     for data in &save.players {
@@ -244,6 +267,57 @@ fn extreme_values_in_header_fields_never_panic() {
             check_consistent(&save, &what);
         }
     }
+}
+
+#[test]
+fn extreme_values_in_the_mage_guild_never_panic() {
+    let sample = Sample::load(SAMPLES[0]);
+    let name_end = sample.name_ends[0];
+    // The guild is not used to find the town block, so any value in it still reads.
+    let fills: [(usize, usize, &[u8]); 9] = [
+        (mage_guild::SHOWN_OFFSET, GUILD_LEVELS, &[0xFF]),
+        (mage_guild::SHOWN_OFFSET, GUILD_LEVELS, &[7]),
+        (mage_guild::SPELLS_OFFSET, GUILD_LEVELS * GUILD_SLOTS * 4, &[0xFF]),
+        (
+            mage_guild::SPELLS_OFFSET,
+            GUILD_LEVELS * GUILD_SLOTS * 4,
+            &[70, 0, 0, 0],
+        ),
+        (mage_guild::SPELLS_OFFSET, GUILD_LEVELS * GUILD_SLOTS * 4, &[0]),
+        (mage_guild::SEEN_OFFSET, mage_guild::SEEN_SIZE, &[0xFF]),
+        (mage_guild::STATES_OFFSET, GUILD_LEVELS * GUILD_SLOTS * 4, &[0xFF]),
+        (mage_guild::STATES_OFFSET, GUILD_LEVELS * GUILD_SLOTS * 4, &[2, 0, 0, 0]),
+        (mage_guild::RESEARCHED_TODAY_OFFSET, 5, &[0xFF]),
+    ];
+    for (offset, len, pattern) in fills {
+        let mut data = sample.data.clone();
+        let start = name_end + offset;
+        for (byte, value) in data[start..start + len].iter_mut().zip(pattern.iter().cycle()) {
+            *byte = *value;
+        }
+        let what = format!("{len} bytes at guild offset {offset} set to {pattern:02x?}");
+        let save = parse_without_panic(&data, &what).unwrap_or_else(|e| panic!("{what}: {e}"));
+        check_consistent(&save, &what);
+    }
+
+    // Every spell slot Summon Boat, every level shown as built with 0xFF spells: slots stop at
+    // the six stored.
+    let mut data = sample.data.clone();
+    let start = name_end + mage_guild::SPELLS_OFFSET;
+    data[start..start + GUILD_LEVELS * GUILD_SLOTS * 4].fill(0);
+    data[name_end + mage_guild::SHOWN_OFFSET..][..GUILD_LEVELS].fill(0xFF);
+    let save = parse_without_panic(&data, "a full guild").unwrap();
+    for level in &save.towns[0].mage_guild.levels {
+        assert_eq!(level.slots().len(), GUILD_SLOTS);
+    }
+    // Every slot under research.
+    let mut data = sample.data.clone();
+    let start = name_end + mage_guild::STATES_OFFSET;
+    for state in data[start..start + GUILD_LEVELS * GUILD_SLOTS * 4].chunks_mut(4) {
+        state.copy_from_slice(&2u32.to_le_bytes());
+    }
+    let save = parse_without_panic(&data, "every slot under research").unwrap();
+    assert_eq!(save.towns[0].mage_guild.researching(), Some((0, 0)));
 }
 
 #[test]
