@@ -2,7 +2,8 @@
 
 Features planned for Thieves' Guild, in the order they are to be built. Each has its own file
 with a short spec: what it is for, how it behaves, where its data comes from, how it is tested,
-and what is still open.
+and what is still open. Once a feature's spec is refined, the refined design is in
+`docs/superpowers/specs`, its old file here is deleted, and the list links to the design.
 
 Every feature is built on its own branch, with tests that pass in every commit (Rust, web unit
 tests, and the browser tests in Chromium, Firefox and WebKit). Once a feature is merged, delete
@@ -11,7 +12,7 @@ fits in the order below.
 
 ## Planned
 
-1. [Strongest hero army (Army)](strongest-hero-army.md)
+1. [Strongest and main hero army value (Army)](../superpowers/specs/2026-12-16-hero-army-charts-design.md)
 2. [Choose resources with checkboxes (Economy)](resource-checkboxes.md)
 3. [More Army and Kingdom charts](army-and-kingdom-charts.md)
 4. [Hero charts](hero-charts.md)
