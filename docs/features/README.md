@@ -11,20 +11,21 @@ fits in the order below.
 
 ## Planned
 
-1. [Ask to reload a remembered game that lacks newer charts](reload-notice.md)
-2. [Strongest hero army (Army)](strongest-hero-army.md)
-3. [Choose resources with checkboxes (Economy)](resource-checkboxes.md)
-4. [More Army and Kingdom charts](army-and-kingdom-charts.md)
-5. [Hero charts](hero-charts.md)
-6. [Other views of the numbers](views-of-the-numbers.md)
-7. [Army composition](army-composition.md)
-8. [Battles](battles.md)
-9. [Load saves by drag and drop](drag-and-drop.md)
-10. [Calculators](calculators.md)
-11. [Phone layout](phone-layout.md)
-12. [Charts that need more of the save read first](charts-needing-save-data.md)
-13. [Mage guilds and spell research](mage-guild.md)
-14. [Housekeeping](housekeeping.md)
+1. [Strongest hero army (Army)](strongest-hero-army.md)
+2. [Choose resources with checkboxes (Economy)](resource-checkboxes.md)
+3. [More Army and Kingdom charts](army-and-kingdom-charts.md)
+4. [Hero charts](hero-charts.md)
+5. [Other views of the numbers](views-of-the-numbers.md)
+6. [Army composition](army-composition.md)
+7. [Battles](battles.md)
+8. [Load saves by drag and drop](drag-and-drop.md)
+9. [Calculators](calculators.md)
+10. [Phone layout](phone-layout.md)
+11. [Charts that need more of the save read first](charts-needing-save-data.md)
+12. [Mage guilds and spell research](mage-guild.md)
+13. [Housekeeping](housekeeping.md)
+14. [Heroes as in game](hero-viewer.md) (long term)
+15. [Map and replay](map-replay.md) (long term, last)
 
 ## Done
 
