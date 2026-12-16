@@ -13,7 +13,7 @@ fits in the order below.
 ## Planned
 
 1. [Strongest and main hero army value (Army)](../superpowers/specs/2026-12-16-hero-army-charts-design.md)
-2. [Choose resources with checkboxes (Economy)](resource-checkboxes.md)
+2. [Choose resources with checkboxes (Economy)](../superpowers/specs/2026-12-16-resource-checkboxes-design.md)
 3. [More Army and Kingdom charts](army-and-kingdom-charts.md)
 4. [Hero charts](hero-charts.md)
 5. [Other views of the numbers](views-of-the-numbers.md)

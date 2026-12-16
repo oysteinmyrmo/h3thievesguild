@@ -10,7 +10,8 @@ worth, such as wood and ore, or the four rare ones.
 
 ## What the user sees
 
-- **Gold** keeps its own chart.
+- **Gold** keeps its own chart. Its tooltip shows the gold picture with each player's value,
+  the same way.
 - The Wood, Mercury, Ore, Sulfur, Crystal and Gems charts become one **Resources** chart, where
   they were in Economy, right after Gold.
 - Above the chart, a row of six checkboxes, one per resource, each with the resource's picture
@@ -55,7 +56,9 @@ the save read first*.
   - [Resource_crystal.webp](https://heroes.thelazy.net/images/5/56/Resource_crystal.webp)
   - [Resource_gem.webp](https://heroes.thelazy.net/images/f/f0/Resource_gem.webp)
 
-  Stored in `web/public/assets/resources/` as `wood.webp`, `mercury.webp`, `ore.webp`,
+  - Gold: `Resource_gold.webp` from the same wiki; the builder finds its address on the wiki.
+
+  Stored in `web/public/assets/resources/` as `gold.webp`, `wood.webp`, `mercury.webp`, `ore.webp`,
   `sulfur.webp`, `crystal.webp` and `gems.webp` (named after the statistic IDs), with a
   `SOURCE.md` saying where they come from and that they are not ours, as
   `web/public/assets/creatures/SOURCE.md` does. Shown at the same size as the creature
@@ -79,5 +82,4 @@ the save read first*.
 
 ## Non-goals
 
-- A picture for gold.
 - A total value in gold.
