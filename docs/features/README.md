@@ -18,14 +18,13 @@ fits in the order below.
 4. [Hero charts](../superpowers/specs/2026-12-17-hero-charts-design.md)
 5. [Army composition](../superpowers/specs/2026-12-17-army-composition-design.md)
 6. [Battles](../superpowers/specs/2026-12-17-battles-design.md)
-7. [Load saves by drag and drop](drag-and-drop.md)
-8. [Calculators](calculators.md)
-9. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)
-10. [Charts that need more of the save read first](charts-needing-save-data.md)
-11. [Mage guilds and spell research](mage-guild.md)
-12. [Housekeeping](housekeeping.md)
-13. [Heroes as in game](hero-viewer.md) (long term)
-14. [Map and replay](map-replay.md) (long term, last)
+7. [Calculators](calculators.md)
+8. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)
+9. [Charts that need more of the save read first](charts-needing-save-data.md)
+10. [Mage guilds and spell research](mage-guild.md)
+11. [Housekeeping](housekeeping.md)
+12. [Heroes as in game](hero-viewer.md) (long term)
+13. [Map and replay](map-replay.md) (long term, last)
 
 ## Done
 
