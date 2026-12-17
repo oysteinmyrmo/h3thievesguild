@@ -172,6 +172,7 @@ id_type! {
         CHARM_OF_ECLIPSE = 162 => "CharmOfEclipse",
         SEAL_OF_SUNSET = 163 => "SealOfSunset",
         PLATE_OF_DYING_LIGHT = 164 => "PlateOfDyingLight",
+        SLEEPKEEPER = 165 => "Sleepkeeper",
         /// As in the save files
         NONE = 0xFFFF_FFFF => "NONE",
     }
@@ -486,6 +487,7 @@ impl Artifact {
             Artifact::TITANS_CUIRASS => (C::Relic, S::Armor, 10000),
             Artifact::ROYAL_ARMOR_OF_NIX => (C::Major, S::Armor, 7000),
             Artifact::PLATE_OF_DYING_LIGHT => (C::Relic, S::Armor, 10000),
+            Artifact::SLEEPKEEPER => (C::Relic, S::Misc, 50000),
             Artifact::CLOAK_OF_THE_UNDEAD_KING => (C::Combination, S::Combination, 12000),
             Artifact::DIPLOMATS_CLOAK => (C::Combination, S::Combination, 15000),
             // The C++ table also lists Admiral's Hat as a combination artifact. A C++ map keeps

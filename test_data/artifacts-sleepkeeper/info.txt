@@ -1,0 +1,4 @@
+Sleepkeeper specific test.
+
+111 - Sleepkeeper is on the map.
+112 - Sleepkeeper is in red hero's possession.
