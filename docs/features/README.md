@@ -17,7 +17,7 @@ fits in the order below.
 3. [Artifact charts](../superpowers/specs/2026-12-17-artifact-charts-design.md)
 4. [Hero charts](../superpowers/specs/2026-12-17-hero-charts-design.md)
 5. [Army composition](../superpowers/specs/2026-12-17-army-composition-design.md)
-6. [Battles](battles.md)
+6. [Battles](../superpowers/specs/2026-12-17-battles-design.md)
 7. [Load saves by drag and drop](drag-and-drop.md)
 8. [Calculators](calculators.md)
 9. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)

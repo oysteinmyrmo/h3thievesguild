@@ -4,7 +4,7 @@
 
 **Behaviour:** render the whole map, with towns, mines and heroes where they were on each day.
 Replay the game step by step: each hero's movement in a turn, in order. Battles cannot be
-replayed, only shown as having happened (see [Battles](battles.md)).
+replayed, only shown as having happened (see [Battles](../superpowers/specs/2026-12-17-battles-design.md)).
 
 **Data:** the saves hold the movement of the turn before, so it can be replayed step by step
 (to be confirmed in the save format). Rendering the map needs the terrain and map objects,
@@ -13,7 +13,7 @@ first](charts-needing-save-data.md)).
 
 **Who fought whom:** the replay is the only way to know which battles happened, between whom,
 with which armies, and what each side lost, against neutral creatures too. The charts' loss
-lines (see [Battles](battles.md)) only show that a player lost a lot on a day, not why: a
+lines (see [Battles](../superpowers/specs/2026-12-17-battles-design.md)) only show that a player lost a lot on a day, not why: a
 player can wipe out another's army without a fight of their own, such as with Armageddon. Once
 the replay is read, real battles can be found from it and shown instead of, or next to, the
 loss lines.
