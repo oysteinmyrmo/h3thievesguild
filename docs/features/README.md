@@ -18,7 +18,13 @@ fits in the order below.
 4. [Hero charts](../superpowers/specs/2026-12-17-hero-charts-design.md)
 5. [Army composition](../superpowers/specs/2026-12-17-army-composition-design.md)
 6. [Battles](../superpowers/specs/2026-12-17-battles-design.md)
-7. [Calculators](calculators.md)
+7. [Calculators](../superpowers/specs/2026-12-17-calculators-design.md), each its own spec in turn:
+   1. Handicap
+   2. Movement
+   3. Unit damage
+   4. Spell damage
+   5. Guard strength
+   6. Mage guild research odds (after Mage guilds and spell research)
 8. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)
 9. [Charts that need more of the save read first](charts-needing-save-data.md)
 10. [Mage guilds and spell research](mage-guild.md)
