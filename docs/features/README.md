@@ -15,7 +15,7 @@ fits in the order below.
 1. [Strongest and main hero army strength (Army)](../superpowers/specs/2026-12-16-hero-army-charts-design.md)
 2. [Choose resources with checkboxes (Economy)](../superpowers/specs/2026-12-16-resource-checkboxes-design.md)
 3. [Artifact charts](../superpowers/specs/2026-12-17-artifact-charts-design.md)
-4. [Hero charts](hero-charts.md)
+4. [Hero charts](../superpowers/specs/2026-12-17-hero-charts-design.md)
 5. [Other views of the numbers](views-of-the-numbers.md)
 6. [Army composition](army-composition.md)
 7. [Battles](battles.md)
