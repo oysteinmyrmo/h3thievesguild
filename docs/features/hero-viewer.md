@@ -15,5 +15,5 @@ only the numbers it keeps today.
 
 - Pictures of heroes, artifacts, skills and creatures, and whether we may use them.
 - How close to the in-game screen it should look.
-- Where it goes in the page, and how it relates to [Army composition](army-composition.md).
+- Where it goes in the page, and how it relates to [Army composition](../superpowers/specs/2026-12-17-army-composition-design.md).
 - How much a data set with every hero's full state per day adds to what the browser stores.

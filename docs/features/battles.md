@@ -53,7 +53,7 @@ the save of day N + 1.
 
 ## Data
 
-- Each player's creatures by type per day, from [Army composition](army-composition.md), which
+- Each player's creatures by type per day, from [Army composition](../superpowers/specs/2026-12-17-army-composition-design.md), which
   is built first.
 - The data set gets, per player and day, the creature value: AI value without the heroes' attack
   and defense. Creature value could also be a chart of its own.
