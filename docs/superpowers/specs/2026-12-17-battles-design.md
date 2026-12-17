@@ -22,7 +22,7 @@ day. It does not name a winner or guess an opponent. Knowing who fought whom nee
   icon (below) at its top, so it does not look like the dashed, player-coloured elimination
   lines.
 - **Hovering the line or icon** shows what every player lost that day, in the player's colour,
-  with the creature value lost:
+  with each creature's picture, as in the Best creature tooltip, and the creature value lost:
 
   ```
   Day 51
@@ -71,6 +71,11 @@ The project keeps as much as possible in Rust; the frontend draws what the data 
   `fromDay` (the save before it), and per player who lost anything: the player ID, the lost
   creatures as `{ name, icon, count }` sorted as in Army composition, and the creature value
   lost.
+- **The upgrade table** (`h3save`): a plain list of `(base, upgrade)` pairs of `Creature`
+  constants, every town's creatures with the HotA towns, for this feature and later ones. Most
+  creatures have one upgrade; the Pirate has two, Corsair and Sea Dog, so it appears in two
+  pairs. Tested: every pair's upgrade has a higher AI value than its base, no creature is the
+  base of more than one pair except the Pirate, and every town creature is in a pair.
 - **The attack icon:** `Attack_skill.png` from the Heroes 3 wiki
   (https://heroes.thelazy.net//images/6/6f/Attack_skill.png), stored as
   `web/public/assets/icons/attack.png` with a `SOURCE.md`, as for the creature pictures.
@@ -84,10 +89,7 @@ The project keeps as much as possible in Rust; the frontend draws what the data 
 - The thresholds: half of the player's own creature value and a tenth of the largest, to be
   tuned.
 - A loss across a gap of several days is marked on the later save's day.
-- The parser has no table of which creature upgrades to which; one is added for the upgrade
-  rule (base creature ↔ upgrade, the HotA towns included).
-- The tooltip lists creatures by name and count, without pictures; the icons are there in the
-  data if wanted later.
+- For the Pirate, a drop of Pirates is matched first by a rise of Corsairs, then of Sea Dogs.
 
 ## Left to the builder
 
@@ -98,7 +100,7 @@ The project keeps as much as possible in Rust; the frontend draws what the data 
 ## Tests
 
 - Rust unit tests of the loss rule: a plain loss; an upgrade (no loss); a partial upgrade plus a
-  loss; a handover between heroes; a hero going into a garrison; recruiting on the day of a
+  loss; Pirates upgraded to Sea Dogs (no loss); a handover between heroes; a hero going into a garrison; recruiting on the day of a
   loss.
 - Rust, `long_game` (from `docs/features/battles.md` before this spec, where "day N" is the
   change from the save of day N to the next):
@@ -122,9 +124,9 @@ The project keeps as much as possible in Rust; the frontend draws what the data 
 
 - Who fought whom, winners, opponents, battles against neutral creatures as such: these need
   the replay.
-- Losses that are not to battles told apart from those that are: Necromancy, Resurrection,
-  dismissed stacks and armies given away. Necromancy and Resurrection only raise counts, so they
-  can hide a loss of the same creature but never make one up; dismissed stacks and gifts are
-  rare and small.
+- Losses that are not to battles told apart from those that are: dismissed stacks and armies
+  given away, which are rare and small.
+- Necromancy: Skeletons raised after a battle raise the count and can hide a loss of Skeletons.
+  Left as it is for now.
 - Town captures as events of their own.
 - A creature value chart; it may come later.
