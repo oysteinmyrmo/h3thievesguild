@@ -21,7 +21,6 @@ At `#/calculators/handicap`:
     Pink), and:
     - Name (default "Player 1"…).
     - Handicap, 0.0 to 1.0 in steps of 0.1 (default 0.0).
-    - In-game handicap: None, 15% or 30% (the tool's 0, 1, 2; default None).
   - "Randomise turn order".
 - **Results**, per player, updated as the inputs change:
   - Day 1 marketplace: Yes if the player's handicap is above 0.
@@ -37,10 +36,8 @@ Inputs are remembered between visits, as for every calculator.
 
 - Per difficulty, start gold 30000, 20000, 15000, 10000, 0; normal resource 30, 20, 15, 10, 0;
   magic resource 15, 10, 7, 4, 0.
-- In-game handicap factor: 1 − 0.15 × level.
-- Player's start: gold = start gold × factor − 3000 (a hero, 2500, and the marketplace, 500);
-  normal = ⌊start normal × factor⌋ × 2 − 5 (wood for the marketplace); magic = ⌊start magic ×
-  factor⌋ × 4.
+- Player's start: gold = start gold − 3000 (a hero, 2500, and the marketplace, 500); normal =
+  start normal × 2 − 5 (wood for the marketplace); magic = start magic × 4.
 - Pool per resource: Σ start × handicap.
 - Each player: advantage = (1 − handicap) + (sum of the other players' handicaps) / (n − 1),
   normalised by / n; result = start × (1 − handicap) + normalised advantage × pool, rounded
@@ -53,9 +50,8 @@ Inputs are remembered between visits, as for every calculator.
 
 ## Two phases
 
-1. **Exact port.** The same numbers as the C++ tool for every input, including its rounding.
-   One fix only: "Randomise turn order" moves the in-game handicap with the player. The C++ tool
-   leaves it with the slot.
+1. **Exact port.** The same numbers as the C++ tool for every input with no in-game handicap,
+   including its rounding.
 2. **Fixes**, each decided with the user when phase 1 is done. Known so far:
    - **1-unit transfers from rounding.** Three players at Expert with handicaps Red 0.6, Blue
      0.2, Tan 1.0: Red ends with 6999 gold, 14 normal, 15 magic from 7000, 15, 16, so Red is
@@ -74,7 +70,7 @@ the rules out of the project's Rust tests.
 ## How it is built (decided)
 
 - **Rust:** a new crate, `crates/h3calc`, for the calculators' rules, starting with
-  `handicap`: input (difficulty, players with handicap and in-game handicap) → per player the
+  `handicap`: input (difficulty, players with handicap) → per player the
   resources and marketplace flag, and the transfers. The C++ uses 32-bit floats; the port uses
   `f32` in the same order of operations, so phase 1 matches it exactly.
 - **WebAssembly:** `h3wasm` exposes it.
@@ -84,7 +80,6 @@ the rules out of the project's Rust tests.
 ## Calls I made (check these)
 
 - New crate `h3calc` rather than putting calculators in `h3dataset`, which is about saves.
-- In-game handicap shown as None, 15%, 30%.
 - Inputs remembered in the browser; a "Reset" button sets the defaults back.
 - The page is one column on narrow screens: the players' inputs, then the results.
 
@@ -92,16 +87,18 @@ the rules out of the project's Rust tests.
 
 - **Golden values from the C++:** a test harness that runs `calculateResourceAmounts` from
   `handicap.cpp` natively (without ImGui) produces results for a set of setups: every
-  difficulty; 2, 3, 4 and 8 players; handicaps of 0, all equal, all different, 1.0; in-game
-  handicaps; and the 1-unit case above. The Rust tests check the port against them. The harness
+  difficulty; 2, 3, 4 and 8 players; handicaps of 0, all equal, all different, 1.0; and the
+  1-unit case above. The Rust tests check the port against them. The harness
   is a throwaway; only its numbers are committed.
 - Property tests in Rust: the results add up to the starts per resource (any setup where the
   0.99 cut-off loses a unit is pinned as a known phase-2 issue instead); nobody both sends and
   receives the same resource; with all handicaps 0 there are no transfers.
-- Web unit test: randomising keeps each player's name, handicap and in-game handicap together.
+- Web unit test: randomising keeps each player's name and handicap together.
 - Browser test: setting a handicap shows the transfers.
 
 ## Non-goals
 
 - Splitting normal and magic resource into the single resources.
 - Any change to the numbers in phase 1.
+- The in-game handicap (the C++ tool's 0, 15%, 30% per player): the group does not use it. The
+  C++ harness runs with it at 0.
