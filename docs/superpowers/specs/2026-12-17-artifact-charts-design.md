@@ -52,8 +52,9 @@ Descriptions, short:
 Checked on 2026-12-17 against the Class section of the wiki's Artifact page (156 artifacts):
 153 match. To fix:
 
-- **Sleepkeeper** (relic, HotA) is missing. Its ID is not known: it needs a test save (below).
-  Its cost and slot from the wiki's page for it.
+- **Sleepkeeper** (relic, misc slot, 50,000 gold, from the wiki's page for it) is missing. Its
+  ID is 165, found in the `artifacts-sleepkeeper` test saves: Red's Tyris wears it in the first
+  misc slot in `[hotseat] 112`.
 - **Diplomat's Ring:** major, not minor.
 - **Admiral's Hat:** combination, not relic.
 - Misspelled names in the code: `SPIRIT_OF_OPRESSION`, `ORB_OF_FIRMAMENT`, `VIAL_OF_LIFEBLOOED`.
@@ -95,9 +96,10 @@ with a `SOURCE.md` as for creatures. Shown at the same size as the creature pict
   titles; cleaning the stored choice.
 - Browser test: the Artifacts category, ticking boxes, the best artifact's picture in the tooltip.
 
-## Test save needed
+## Test saves
 
-A small HotA 1.8 map, saved with a hero carrying a Sleepkeeper, with an `info.txt` saying so.
+`test_data/artifacts-sleepkeeper`: the Sleepkeeper on the map (111), then worn by Red's Tyris
+(112).
 
 ## Non-goals
 
