@@ -11,6 +11,13 @@ replayed, only shown as having happened (see [Battles](battles.md)).
 which the parser does not read yet (see [Charts that need more of the save read
 first](charts-needing-save-data.md)).
 
+**Who fought whom:** the replay is the only way to know which battles happened, between whom,
+with which armies, and what each side lost, against neutral creatures too. The charts' loss
+lines (see [Battles](battles.md)) only show that a player lost a lot on a day, not why: a
+player can wipe out another's army without a fight of their own, such as with Armageddon. Once
+the replay is read, real battles can be found from it and shown instead of, or next to, the
+loss lines.
+
 **Open:** needs more specification and discussion. To be built last.
 
 - Where the movement is in the save, and what it holds: the path, the order of moves between
