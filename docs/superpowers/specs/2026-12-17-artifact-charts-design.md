@@ -104,5 +104,5 @@ with a `SOURCE.md` as for creatures. Shown at the same size as the creature pict
 ## Non-goals
 
 - Spells: to be thought about as a whole, with the mage guilds.
-- Garrison army value, highest primary skills, expert skills, spells known: dropped.
+- Garrison army strength, highest primary skills, expert skills, spells known: dropped.
 - Artifacts in towns or on the map, not carried by heroes.
