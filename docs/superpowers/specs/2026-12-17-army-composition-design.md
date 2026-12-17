@@ -104,4 +104,4 @@ Red                    Blue                    Orange              Green
 - Splitting the creatures by hero or by town: that comes with Heroes as in game
   (`docs/features/hero-viewer.md`).
 - Army values or strength in this view: the charts show those.
-- Losses between days: that is Battles (`docs/features/battles.md`), which builds on this data.
+- Losses between days: that is Battles (`2026-12-17-battles-design.md`), which builds on this data.
