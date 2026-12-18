@@ -26,7 +26,7 @@ fits in the order below.
    5. Guard strength
    6. Mage guild research odds (after Mage guilds and spell research)
 8. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)
-9. [Charts that need more of the save read first](charts-needing-save-data.md)
+9. [Income charts](../superpowers/specs/2026-12-18-income-charts-design.md)
 10. [Mage guilds and spell research](mage-guild.md)
 11. [Housekeeping](housekeeping.md)
 12. [Heroes as in game](hero-viewer.md) (long term)

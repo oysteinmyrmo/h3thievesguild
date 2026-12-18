@@ -8,8 +8,7 @@ replayed, only shown as having happened (see [Battles](../superpowers/specs/2026
 
 **Data:** the saves hold the movement of the turn before, so it can be replayed step by step
 (to be confirmed in the save format). Rendering the map needs the terrain and map objects,
-which the parser does not read yet (see [Charts that need more of the save read
-first](charts-needing-save-data.md)).
+which the parser does not read yet (see [Income charts](../superpowers/specs/2026-12-18-income-charts-design.md), which reads the mines).
 
 **Who fought whom:** the replay is the only way to know which battles happened, between whom,
 with which armies, and what each side lost, against neutral creatures too. The charts' loss
