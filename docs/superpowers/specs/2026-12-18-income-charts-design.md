@@ -92,6 +92,10 @@ Each step is its own branch and merge, with tests that fail first.
    objects are in the part of the save before the player records ("map objects, mines,
    dwellings and their owners", `docs/save-format.md`), not read today. The test saves list
    every mine's position, so the mines can be found in the data by position and type.
+   Once the parser reads through the map objects, the hero array starts at a known position.
+   Find it there instead of scanning every byte (`find_heroes`, `crates/h3save/src/savefile.rs`,
+   about 40 ms per save today); keep the scan only as a fallback for saves the reader can't
+   follow.
 3. **In-game handicap** (`h3save`): each player's handicap level.
 4. **Income rules** (`h3dataset`): per player and day, the income per resource, split by
    source, from steps 1 to 3 and what is already read (heroes, secondary skills, artifacts,

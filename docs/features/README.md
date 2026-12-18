@@ -28,9 +28,8 @@ fits in the order below.
 8. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)
 9. [Income charts](../superpowers/specs/2026-12-18-income-charts-design.md)
 10. [Mage guilds and spell research](../superpowers/specs/2026-12-18-mage-guilds-design.md)
-11. [Housekeeping](housekeeping.md)
-12. [Heroes as in game](hero-viewer.md) (long term)
-13. [Map and replay](map-replay.md) (long term, last)
+11. [Heroes as in game](hero-viewer.md) (long term)
+12. [Map and replay](map-replay.md) (long term, last)
 
 ## Done
 
