@@ -1,5 +1,6 @@
 //! Town records.
 
+pub mod mage_guild;
 mod names;
 
 use crate::creatures::{Creature, MAX_STACKS};
@@ -7,6 +8,7 @@ use crate::id_type;
 use crate::reader::{ReadResult, Reader};
 use crate::stats;
 
+pub use mage_guild::MageGuild;
 pub use names::TOWN_NAMES;
 
 /// Size of a town record without its name, in HotA 1.7 and 1.8 saves: the index byte plus the
@@ -71,6 +73,8 @@ pub struct Town {
     pub name_size: u16,
     /// 0
     pub name: String,
+    /// +84 to +474. The mage guild and its spell research.
+    pub mage_guild: MageGuild,
 }
 
 impl Default for Town {
@@ -85,6 +89,7 @@ impl Default for Town {
             creature_count: [0; MAX_STACKS],
             name_size: 0,
             name: String::new(),
+            mage_guild: MageGuild::default(),
         }
     }
 }
@@ -105,6 +110,7 @@ impl Town {
         r.skip(4)?;
         let name_size = r.u16()?;
         let name = r.string(usize::from(name_size))?;
+        let mage_guild = MageGuild::read(data, r.pos())?;
         Ok(Town {
             owner,
             town_type,
@@ -115,6 +121,7 @@ impl Town {
             creature_count,
             name_size,
             name,
+            mage_guild,
         })
     }
 

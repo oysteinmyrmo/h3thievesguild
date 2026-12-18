@@ -103,6 +103,13 @@ day. The offsets above are confirmed with the test saves below and moved to
 **Tests:** the guilds of the towns in `long_game` against what was seen in game; the research
 in Backwater and Scar day by day; the test saves below; the robustness tests.
 
+**Built so far** (the `mage-guild` branch, merged into main on 2026-12-18): `Town::mage_guild`
+(`crates/h3save/src/town/mage_guild.rs`), the confirmed offsets in `docs/save-format.md`, and
+the tests in `crates/h3save/tests/mage_guild.rs`: `long_game`'s guilds and levels built, the
+research in Backwater and Scar day by day, guilds kept when a town changes owner, Factory and
+Bulwark guilds, and every guild in the test data holding together. **Left:** the new test saves
+below, and checking the reading against them.
+
 ## Part 2: a view of the guilds
 
 **What the user sees:** a new entry, **Mage guilds**, in a new **Magic** category, built like
