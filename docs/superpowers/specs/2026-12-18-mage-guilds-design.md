@@ -127,7 +127,7 @@ the days.
 
 **What the user sees:** in the guild view, for each level of each town, the spells research
 will still bring, in order, the ones already offered struck out. A player can see that
-Implosion comes fifth at Backwater's level 5. Shown for every level the town type has, built or
+Implosion comes fifth at a town's level 5. Shown for every level the town type has, built or
 not.
 
 **The experiment first**, a throwaway, to find where the order comes from:
@@ -143,8 +143,7 @@ not.
 If either works, the rule goes in Rust with tests against the test saves. If neither does, part
 3 is dropped and parts 1 and 2 stand; the finding is written into `docs/save-format.md`.
 
-**Rules to honour** (wiki): research offers two spells, one at level 5 (to be confirmed: the
-user expects two at level 5); Town Portal and Dimension Door are guaranteed on the third
+**Rules to honour** (wiki): research offers two spells, one at level 5; Town Portal and Dimension Door are guaranteed on the third
 research; spells already in the guild or offered are not offered again until every other has
 been; Tower's Library and Conflux's Aurora Borealis change what a level holds.
 
