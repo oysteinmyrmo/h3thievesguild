@@ -85,6 +85,9 @@ Each step is its own branch and merge, with tests that fail first.
 1. **Town buildings** (`h3save`): which buildings each town has, at least the hall level,
    Resource Silo and Grail building. Where they are in the town record is found with the test
    saves below; `docs/save-format.md` is updated.
+   The Mage guilds spec found a likely place: 3 × u64 at offset 89 after the town's name,
+   "probably the buildings built and allowed" (`2026-12-18-mage-guilds-design.md`). Whichever
+   of the two features is built first reads the buildings for both.
 2. **Mines** (`h3save`): every mine on the map with its type, position and owner. The map
    objects are in the part of the save before the player records ("map objects, mines,
    dwellings and their owners", `docs/save-format.md`), not read today. The test saves list
