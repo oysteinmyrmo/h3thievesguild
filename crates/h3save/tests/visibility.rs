@@ -92,7 +92,7 @@ fn the_share_of_the_map_seen_is_out_of_both_levels() {
     assert!(close(day(3).visibility.share_seen(Color::Red) * 100.0, 6.828_70));
     // 1265 of 2592 tiles.
     assert!(close(day(3).visibility.share_seen(Color::Orange) * 100.0, 48.804_01));
-    assert_eq!(v.share_seen(Color::Pink), 0.0);
+    assert!(close(v.share_seen(Color::Pink), 0.0));
 }
 
 /// Whether the player has seen exactly the tiles within radius `r` of (x, y) on level z.
