@@ -19,7 +19,7 @@ fits in the order below.
 5. [Army composition](../superpowers/specs/2026-12-17-army-composition-design.md)
 6. [Battles](../superpowers/specs/2026-12-17-battles-design.md)
 7. [Calculators](../superpowers/specs/2026-12-17-calculators-design.md), each its own spec in turn:
-   1. Handicap
+   1. [Handicap](../superpowers/specs/2026-12-17-handicap-calculator-design.md) (built)
    2. Movement
    3. Unit damage
    4. Spell damage
@@ -43,3 +43,4 @@ fits in the order below.
 - Day number or month-week-day on the x-axis.
 - Player names.
 - HotA 1.7 saves.
+- Calculators section, with the Handicap calculator (an exact port of homm3webtools).

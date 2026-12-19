@@ -33,6 +33,7 @@ that turns a game's saves into series for plotting.
 | `crates/h3save` | The save parser library. |
 | `crates/h3save/tests` | Integration tests: one file per homm3tools C++ test file, plus tests added since. |
 | `crates/h3dataset` | Builds the per-day data set for plotting from a game's saves. |
+| `crates/h3calc` | Calculators' rules, starting with handicap. |
 | `crates/h3wasm` | WebAssembly bindings for the browser, with TypeScript types for the data set. |
 | `web` | The web frontend. |
 | `web/public/assets/creatures` | Creature pictures for the tooltips, from the Heroes 3 wiki; `SOURCE.md` says where from and who owns them. |
