@@ -1,5 +1,7 @@
 // How the charts are drawn. The same for every game, and remembered between visits.
 
+import { RESOURCE_IDS, cleanResources, type ResourceId } from "./resources";
+
 /** What the x-axis shows for each day: the day number, or the month-week-day date. */
 export type XAxisMode = "day" | "date";
 
@@ -19,16 +21,18 @@ export const CHART_TYPES: readonly { value: ChartType; label: string }[] = [
 export interface ChartOptions {
     xAxis: XAxisMode;
     chartType: ChartType;
+    /** The resources the Resources chart adds up, in game order. */
+    resources: ResourceId[];
 }
 
-export const DEFAULT_OPTIONS: ChartOptions = { xAxis: "day", chartType: "lines" };
+export const DEFAULT_OPTIONS: ChartOptions = { xAxis: "day", chartType: "lines", resources: [...RESOURCE_IDS] };
 
 /** Options from untrusted storage: each one that is not valid falls back to its default. */
 export function cleanOptions(value: unknown): ChartOptions {
     const options = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
     const xAxis = X_AXIS_MODES.find((m) => m.value === options.xAxis)?.value ?? DEFAULT_OPTIONS.xAxis;
     const chartType = CHART_TYPES.find((t) => t.value === options.chartType)?.value ?? DEFAULT_OPTIONS.chartType;
-    return { xAxis, chartType };
+    return { xAxis, chartType, resources: cleanResources(options.resources) };
 }
 
 /** Light or dark pages: as the system is set, or always one of them. */
