@@ -1,9 +1,11 @@
 <script lang="ts">
     import DisplayOptions from "./DisplayOptions.svelte";
+    import ResourcePicker from "./ResourcePicker.svelte";
     import StatChart from "./StatChart.svelte";
     import { chartFileName, chartPng, chartsZip, download, fileName, printable } from "../lib/export";
     import { game } from "../lib/game.svelte";
     import { router } from "../lib/router.svelte";
+    import { RESOURCES_STAT_ID, showsResources, withResourcesChart } from "../lib/resources";
     import { categories, position } from "../lib/sections";
     import { theme } from "../lib/theme.svelte";
     import type { Dataset, StatInfo } from "../lib/wasm/pkg/h3wasm";
@@ -11,8 +13,13 @@
     /** One large chart: the one `stat` names, or the first. */
     let { dataset, stat }: { dataset: Dataset; stat?: string } = $props();
 
-    const cats = $derived(categories(dataset.playerStats));
-    const at = $derived(position(cats, stat));
+    /** The data set as the page shows it: one Resources chart for the six resources. */
+    const shown = $derived(withResourcesChart(dataset, game.options.resources));
+    const cats = $derived(categories(shown.playerStats));
+    // An address naming a single resource, bookmarked before there was a Resources chart, opens it.
+    const at = $derived(position(cats, showsResources(stat)));
+    /** The Resources chart with nothing ticked: a message in place of the chart, and nothing to save. */
+    const empty = $derived(at?.current.id === RESOURCES_STAT_ID && game.options.resources.length === 0);
 
     function show(to: StatInfo) {
         router.go({ page: "saves", stat: to.id });
@@ -52,7 +59,7 @@
         }
         exporting = info.id;
         try {
-            download(await chartPng(dataset, info, exportSettings()), chartFileName(dataset, info));
+            download(await chartPng(shown, info, exportSettings()), chartFileName(shown, info));
         } finally {
             exporting = undefined;
         }
@@ -64,7 +71,7 @@
         }
         exporting = "all";
         try {
-            download(await chartsZip(dataset, exportSettings()), fileName(`${printable(dataset.map.name)} - charts`, "zip"));
+            download(await chartsZip(shown, exportSettings()), fileName(`${printable(shown.map.name)} - charts`, "zip"));
         } finally {
             exporting = undefined;
         }
@@ -97,15 +104,22 @@
     <section class="view" aria-label={at.current.name}>
         <div class="main">
             <h2>{at.current.name}</h2>
+            {#if at.current.id === RESOURCES_STAT_ID}
+                <ResourcePicker />
+            {/if}
             <div class="chart">
-                <StatChart
-                    {dataset}
-                    stat={at.current}
-                    hidden={game.hidden}
-                    names={game.names}
-                    compact={false}
-                    options={game.options}
-                />
+                {#if empty}
+                    <p class="empty" data-testid="no-resources">Tick a resource to show it</p>
+                {:else}
+                    <StatChart
+                        dataset={shown}
+                        stat={at.current}
+                        hidden={game.hidden}
+                        names={game.names}
+                        compact={false}
+                        options={game.options}
+                    />
+                {/if}
             </div>
             <nav class="stepper" aria-label="Charts">
                 <button
@@ -152,7 +166,11 @@
         <aside class="side">
             <DisplayOptions />
             <div class="downloads">
-                <button data-testid="download-chart" disabled={exporting !== undefined} onclick={() => savePng(at.current)}>
+                <button
+                    data-testid="download-chart"
+                    disabled={exporting !== undefined || empty}
+                    onclick={() => savePng(at.current)}
+                >
                     {exporting === at.current.id ? "Saving…" : "⤓ Download PNG"}
                 </button>
                 <button data-testid="download-all" disabled={exporting !== undefined} onclick={saveAll}>
@@ -208,6 +226,16 @@
     .chart {
         height: min(68vh, 640px);
         margin-top: 8px;
+    }
+
+    .empty {
+        display: grid;
+        place-items: center;
+        height: 100%;
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 16px;
+        text-align: center;
     }
 
     .stepper {

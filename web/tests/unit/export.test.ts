@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { fileName, printable } from "../../src/lib/export";
+import { chartTitleText, exportedStats, fileName, printable } from "../../src/lib/export";
+import { RESOURCE_IDS, withResourcesChart } from "../../src/lib/resources";
 import { crc32, zipStore } from "../../src/lib/zip";
+import { RESOURCES, dataset } from "./saves";
 
 /** The entries of a ZIP file, read back through its central directory. */
 function readZip(zip: Uint8Array): { name: string; data: Uint8Array; crc: number; flags: number }[] {
@@ -69,5 +71,31 @@ describe("file names", () => {
         expect(fileName("\u0001\u0002", "png")).toBe("chart.png");
         expect(fileName("x".repeat(300), "png")).toBe(`${"x".repeat(120)}.png`);
         expect(fileName("2025.11.13 12;13 Øystein", "png")).toBe("2025.11.13 12;13 Øystein.png");
+    });
+});
+
+describe("the Resources chart as an image", () => {
+    const full = dataset(RESOURCES);
+    const stat = (shown: typeof full, id: string) => shown.playerStats.find((s) => s.id === id)!;
+
+    it("names the ticked resources in the title", () => {
+        const shown = withResourcesChart(full, ["wood", "ore"]);
+        expect(chartTitleText(stat(shown, "resources"), "lines", ["wood", "ore"])).toBe("Resources: wood, ore");
+        expect(chartTitleText(stat(shown, "resources"), "share", ["ore", "wood"])).toBe("Resources: wood, ore, share of the total");
+    });
+
+    it("keeps the other charts' titles", () => {
+        expect(chartTitleText(stat(full, "gold"), "lines", ["wood"])).toBe("Gold");
+        expect(chartTitleText(stat(full, "gold"), "share", ["wood"])).toBe("Gold, share of the total");
+    });
+
+    it("is exported once with all charts, and left out when no resource is ticked", () => {
+        const all = exportedStats(withResourcesChart(full, RESOURCE_IDS), RESOURCE_IDS).map((s) => s.id);
+        expect(all.filter((id) => id === "resources")).toHaveLength(1);
+        expect(all).not.toContain("wood");
+        expect(all).toHaveLength(full.playerStats.length - 5);
+        const none = exportedStats(withResourcesChart(full, []), []).map((s) => s.id);
+        expect(none).not.toContain("resources");
+        expect(none).toEqual(all.filter((id) => id !== "resources"));
     });
 });

@@ -19,7 +19,8 @@ async function choose(page: Page, files: ReturnType<typeof save>[]) {
 
 /** The category of each chart of the test saves. */
 const CATEGORY: Record<string, string> = {
-    ...Object.fromEntries(["gold", "wood", "ore", "mercury", "sulfur", "crystal", "gems"].map((id) => [id, "Economy"])),
+    gold: "Economy",
+    resources: "Economy",
     armyStrength: "Army",
     bestCreature: "Army",
     mapExplored: "Map",
@@ -75,10 +76,10 @@ test("the dropdowns choose the category and the chart, and Back returns to the o
     const chart = page.getByTestId("chart-select");
     await expect(category.locator("option")).toHaveText(["Economy", "Army", "Kingdom", "Map"]);
     // The chart dropdown lists the charts of the chosen category only.
-    await expect(chart.locator("option")).toHaveText(["Gold", "Wood", "Ore", "Mercury", "Sulfur", "Crystal", "Gems"]);
-    await chart.selectOption("ore");
-    await expect(page).toHaveURL(/#\/saves\/ore$/);
-    await expect(page.getByRole("heading", { name: "Ore", level: 2 })).toBeVisible();
+    await expect(chart.locator("option")).toHaveText(["Gold", "Resources"]);
+    await chart.selectOption("resources");
+    await expect(page).toHaveURL(/#\/saves\/resources$/);
+    await expect(page.getByRole("heading", { name: "Resources", level: 2, exact: true })).toBeVisible();
     // A new category starts at its first chart.
     await category.selectOption("Kingdom");
     await expect(page).toHaveURL(/#\/saves\/heroes$/);
@@ -105,10 +106,10 @@ test("a player chip hides and shows the player in every chart", async ({ page })
     await chip.click();
     await expect(chip).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("table-gold").locator("thead th")).not.toContainText(["Blue"]);
-    await showChart(page, "wood");
-    await expect(page.getByTestId("table-wood").locator("thead th")).toHaveCount(8);
+    await showChart(page, "resources");
+    await expect(page.getByTestId("table-resources").locator("thead th")).toHaveCount(8);
     await chip.click();
-    await expect(page.getByTestId("table-wood").locator("thead th")).toHaveCount(9);
+    await expect(page.getByTestId("table-resources").locator("thead th")).toHaveCount(9);
 });
 
 test("two saves from the same day are an error naming both files", async ({ page }) => {
@@ -247,13 +248,13 @@ test("the arrows step to the previous and next chart, across categories and wrap
     await expect(previous).toContainText("Previous");
     await expect(previous).toContainText("Map explored (Map)");
     await expect(next).toContainText("Next");
-    await expect(next).toContainText("Wood");
+    await expect(next).toContainText("Resources");
     // The arrows keep their size whatever the names.
     const sizes = async () => [await previous.boundingBox(), await next.boundingBox()].map((b) => [b!.width, b!.height]);
     const before = await sizes();
     expect(before[0]).toEqual(before[1]);
     await next.click();
-    await expect(page).toHaveURL(/#\/saves\/wood$/);
+    await expect(page).toHaveURL(/#\/saves\/resources$/);
     await previous.click();
     await previous.click();
     await expect(page).toHaveURL(/#\/saves\/mapExplored$/);
@@ -261,7 +262,7 @@ test("the arrows step to the previous and next chart, across categories and wrap
     await next.click();
     await expect(page).toHaveURL(/#\/saves\/gold$/);
     // From the last chart of a category to the first of the next.
-    await showChart(page, "gems");
+    await showChart(page, "resources");
     await expect(next).toContainText("Kingdom army strength (Army)");
     expect(await sizes()).toEqual(before);
     await next.click();
@@ -299,8 +300,8 @@ test("the x-axis shows day numbers or dates, and the choice is remembered", asyn
     await expect(page.getByTestId("table-gold")).toHaveCount(1);
     await page.reload();
     await expect(page.getByTestId("x-axis")).toHaveValue("date");
-    await showChart(page, "wood");
-    await expect(page.getByTestId("table-wood").locator("tbody th")).toHaveText(["1-1-1", "1-1-2", "1-1-3"]);
+    await showChart(page, "resources");
+    await expect(page.getByTestId("table-resources").locator("tbody th")).toHaveText(["1-1-1", "1-1-2", "1-1-3"]);
 });
 
 /** The bytes of a download. */
@@ -322,11 +323,11 @@ function pngSize(png: Buffer): [number, number] {
 
 test("the chart shown downloads as a PNG image", async ({ page }) => {
     await choose(page, RESOURCES);
-    await showChart(page, "wood");
+    await showChart(page, "resources");
     let wait = page.waitForEvent("download");
     await page.getByTestId("download-chart").click();
     let file = await wait;
-    expectFileName(file, "SaveGameTester_Resources - Wood.png");
+    expectFileName(file, "SaveGameTester_Resources - Resources.png");
     let png = await bytes(file);
     expect(png.subarray(0, 8)).toEqual(PNG_SIGNATURE);
     // Drawn at a fixed size, twice over for sharpness, whatever the size of the window.
@@ -352,10 +353,11 @@ test("all charts download as PNG images in one ZIP file", async ({ page }) => {
     // Read the central directory: one PNG image per chart.
     const end = zip.length - 22;
     expect(zip.readUInt32LE(end)).toBe(0x06054b50);
-    expect(zip.readUInt16LE(end + 10)).toBe(16);
+    // The six resources are one Resources chart.
+    expect(zip.readUInt16LE(end + 10)).toBe(11);
     let pos = zip.readUInt32LE(end + 16);
     const names: string[] = [];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 11; i++) {
         const nameLength = zip.readUInt16LE(pos + 28);
         const local = zip.readUInt32LE(pos + 42);
         names.push(zip.subarray(pos + 46, pos + 46 + nameLength).toString("utf8"));
@@ -366,7 +368,9 @@ test("all charts download as PNG images in one ZIP file", async ({ page }) => {
     expect(names).toContain("SaveGameTester_Resources - Gold.png");
     expect(names).toContain("SaveGameTester_Resources - Kingdom army strength.png");
     expect(names).toContain("SaveGameTester_Resources - Best creature.png");
-    expect(new Set(names).size).toBe(16);
+    expect(names).toContain("SaveGameTester_Resources - Resources.png");
+    expect(names).not.toContain("SaveGameTester_Resources - Wood.png");
+    expect(new Set(names).size).toBe(11);
     await expect(page.getByTestId("download-all")).toBeEnabled();
 });
 
@@ -380,17 +384,20 @@ test("every chart switches to stacked shares, and stays so", async ({ page }) =>
     await expect(gold.locator("caption")).toContainText("share of the total");
     await expect(gold.locator("tbody tr").nth(0).locator("td").nth(0)).toHaveText("10.6%");
     // Every day's shares add up to 100%, in every chart.
-    for (const id of ["gold", "wood", "heroes"]) {
+    for (const id of ["gold", "resources", "heroes"]) {
         await showChart(page, id);
         const cells = await page.getByTestId(`table-${id}`).locator("tbody tr").nth(1).locator("td").allTextContents();
         expect(cells).toHaveLength(8);
         const total = cells.reduce((sum, text) => sum + parseFloat(text), 0);
         expect(Math.abs(total - 100), `${id}: ${cells.join(" ")}`).toBeLessThan(0.5);
     }
-    // No one has any wood on day 1, so there is no share to show; red has 15 of the 37 wood on
-    // day 2.
-    await showChart(page, "wood");
-    const wood = page.getByTestId("table-wood").locator("tbody tr");
+    // With wood alone ticked: no one has any wood on day 1, so there is no share to show; red
+    // has 15 of the 37 wood on day 2.
+    await showChart(page, "resources");
+    for (const id of ["mercury", "ore", "sulfur", "crystal", "gems"]) {
+        await page.getByTestId(`resource-${id}`).uncheck();
+    }
+    const wood = page.getByTestId("table-resources").locator("tbody tr");
     await expect(wood.nth(0).locator("td")).toHaveText(Array(8).fill("—"));
     await expect(wood.nth(1).locator("td").nth(0)).toHaveText("40.5%");
     await page.reload();
