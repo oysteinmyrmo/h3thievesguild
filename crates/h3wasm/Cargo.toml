@@ -1,6 +1,6 @@
 [package]
 name = "h3wasm"
-description = "WebAssembly bindings: build a plotting data set from Heroes 3 HotA save files in the browser."
+description = "WebAssembly bindings: build a plotting data set from Heroes 3 HotA save files, and run the calculators, in the browser."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,7 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+h3calc = { path = "../h3calc", features = ["typescript"] }
 h3dataset = { path = "../h3dataset", features = ["typescript"] }
 js-sys = "0.3"
 serde = "1"
