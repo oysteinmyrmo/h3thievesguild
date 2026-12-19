@@ -493,3 +493,70 @@ test("the Army category shows each player's best creature, named", async ({ page
         .poll(() => pictures.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).naturalWidth)))
         .toEqual(Array(8).fill(32));
 });
+
+test("the Resources chart sums the ticked resources", async ({ page }) => {
+    await choose(page, RESOURCES);
+    await page.getByTestId("category-select").selectOption("Economy");
+    await expect(page.getByTestId("chart-select").locator("option")).toHaveText(["Gold", "Resources"]);
+    // Gold's tooltip has the gold picture by each player's gold.
+    await page.getByTestId("chart-gold").hover();
+    await expect(page.getByTestId("chart-gold").locator("img.tooltip-icon")).toHaveCount(8);
+    await showChart(page, "resources");
+    await expect(page.getByRole("heading", { name: "Resources", level: 2, exact: true })).toBeVisible();
+
+    // Six boxes in the game's order, all ticked at first.
+    const picker = page.getByRole("group", { name: "Resources" });
+    await expect(picker.locator("label")).toHaveText(["Wood", "Mercury", "Ore", "Sulfur", "Crystal", "Gems"]);
+    const boxes = picker.getByRole("checkbox");
+    await expect(boxes).toHaveCount(6);
+    for (const box of await boxes.all()) {
+        await expect(box).toBeChecked();
+    }
+    // Every picture is in the built site and has loaded.
+    // (Through a CSS selector: evaluateAll through the role locator crashes Firefox's page.)
+    const images = page.locator('[role="group"][aria-label="Resources"] img');
+    const widths = () => images.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).naturalWidth));
+    await expect.poll(async () => (await widths()).filter((w) => w > 0)).toHaveLength(6);
+
+    // Red's resources on day 1 (info.txt): 5 mercury and 5 ore, then wood and ore alone: 5.
+    const redDay1 = page.getByTestId("table-resources").locator("tbody tr").nth(0).locator("td").nth(0);
+    await expect(redDay1).toHaveText("10");
+    for (const id of ["mercury", "sulfur", "crystal", "gems"]) {
+        await page.getByTestId(`resource-${id}`).uncheck();
+    }
+    await expect(redDay1).toHaveText("5");
+
+    // The tooltip breaks each player's total down into the ticked resources only, in game order.
+    const chart = page.getByTestId("chart-resources");
+    await chart.hover();
+    const pictures = chart.locator("img.tooltip-icon");
+    await expect(pictures).toHaveCount(16);
+    const sources = await pictures.evaluateAll((imgs) => imgs.map((i) => i.getAttribute("src")));
+    expect([...new Set(sources)]).toEqual(["assets/resources/wood.webp", "assets/resources/ore.webp"]);
+    expect(sources.slice(0, 2)).toEqual(["assets/resources/wood.webp", "assets/resources/ore.webp"]);
+
+    // Nothing ticked: a message in place of the chart, and no image to save.
+    await page.getByTestId("resource-wood").uncheck();
+    await page.getByTestId("resource-ore").uncheck();
+    await expect(page.getByTestId("no-resources")).toHaveText("Tick a resource to show it");
+    await expect(page.getByTestId("chart-resources")).toHaveCount(0);
+    await expect(page.getByTestId("download-chart")).toBeDisabled();
+    await expect(page.getByTestId("download-all")).toBeEnabled();
+
+    // The choice is remembered.
+    await page.getByTestId("resource-ore").check();
+    await page.reload();
+    await expect(page.getByTestId("resource-ore")).toBeChecked();
+    for (const id of ["wood", "mercury", "sulfur", "crystal", "gems"]) {
+        await expect(page.getByTestId(`resource-${id}`)).not.toBeChecked();
+    }
+    await expect(redDay1).toHaveText("5");
+    await expect(page.getByTestId("download-chart")).toBeEnabled();
+
+    // An address naming a single resource, from before there was a Resources chart, shows Resources.
+    await page.goto("/#/saves/gold");
+    await expect(page.getByTestId("chart-select")).toHaveValue("gold");
+    await page.goto("/#/saves/wood");
+    await expect(page.getByTestId("chart-select")).toHaveValue("resources");
+    await expect(page.getByTestId("table-resources")).toHaveCount(1);
+});

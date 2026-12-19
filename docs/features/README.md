@@ -13,26 +13,26 @@ fits in the order below.
 ## Planned
 
 1. [Strongest and main hero army strength (Army)](../superpowers/specs/2026-12-16-hero-army-charts-design.md)
-2. [Choose resources with checkboxes (Economy)](../superpowers/specs/2026-12-16-resource-checkboxes-design.md)
-3. [Artifact charts](../superpowers/specs/2026-12-17-artifact-charts-design.md)
-4. [Hero charts](../superpowers/specs/2026-12-17-hero-charts-design.md)
-5. [Army composition](../superpowers/specs/2026-12-17-army-composition-design.md)
-6. [Battles](../superpowers/specs/2026-12-17-battles-design.md)
-7. [Calculators](../superpowers/specs/2026-12-17-calculators-design.md), each its own spec in turn:
+2. [Artifact charts](../superpowers/specs/2026-12-17-artifact-charts-design.md)
+3. [Hero charts](../superpowers/specs/2026-12-17-hero-charts-design.md)
+4. [Army composition](../superpowers/specs/2026-12-17-army-composition-design.md)
+5. [Battles](../superpowers/specs/2026-12-17-battles-design.md)
+6. [Calculators](../superpowers/specs/2026-12-17-calculators-design.md), each its own spec in turn:
    1. Handicap
    2. Movement
    3. Unit damage
    4. Spell damage
    5. Guard strength
    6. Mage guild research odds (after Mage guilds and spell research)
-8. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)
-9. [Income charts](../superpowers/specs/2026-12-18-income-charts-design.md)
-10. [Mage guilds and spell research](../superpowers/specs/2026-12-18-mage-guilds-design.md)
-11. [Heroes as in game](hero-viewer.md) (long term)
-12. [Map and replay](map-replay.md) (long term, last)
+7. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)
+8. [Income charts](../superpowers/specs/2026-12-18-income-charts-design.md)
+9. [Mage guilds and spell research](../superpowers/specs/2026-12-18-mage-guilds-design.md)
+10. [Heroes as in game](hero-viewer.md) (long term)
+11. [Map and replay](map-replay.md) (long term, last)
 
 ## Done
 
+- Resources chart (Economy): tick the resources to sum, with pictures in the tooltips.
 - Hosting on GitHub Pages, deployed from main ([hosting.md](hosting.md) has the one-time setup).
 - Best creature (Army category, with the creature's picture and name in the tooltip).
 - Map explored (Map category, from the fog of war).
