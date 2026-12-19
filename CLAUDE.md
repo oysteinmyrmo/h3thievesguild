@@ -50,7 +50,9 @@ npm run test:e2e                             # Playwright in Chromium, Firefox a
 ```
 
 `npm test`, `npm run check` and `npm run test:e2e` rebuild the WebAssembly module first. A new
-worktree needs `npm ci` in `web` once.
+worktree needs `npm ci` in `web` once. The browser tests serve the site on port 4173 and reuse a
+server already there, so a worktree working alongside others sets its own port:
+`E2E_PORT=4174 npm run test:e2e`.
 
 ## Branches and worktrees
 

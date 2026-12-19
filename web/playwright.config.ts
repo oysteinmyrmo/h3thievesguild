@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 4173;
+// Worktrees running the browser tests at the same time each set their own E2E_PORT, since an
+// existing server on the port is reused.
+const port = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
     testDir: "tests/e2e",
