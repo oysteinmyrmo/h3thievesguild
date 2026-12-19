@@ -1,6 +1,8 @@
-// Remembers the last loaded game in the browser, so a reload shows it again. Storage can be
-// unavailable or full; the page then simply does not remember.
+// Remembers the last loaded game in the browser, so a reload shows it again, and the display
+// options and calculator inputs between visits. Storage can be unavailable or full; the page
+// then simply does not remember.
 
+import { cleanHandicapInputs, type HandicapInputs } from "./handicap";
 import { cleanNames, type PlayerNames } from "./names";
 import { cleanOptions, cleanThemeMode, type ChartOptions, type ThemeMode } from "./options";
 import type { Dataset } from "./wasm/pkg/h3wasm";
@@ -8,6 +10,7 @@ import type { Dataset } from "./wasm/pkg/h3wasm";
 export const STORAGE_KEY = "h3thievesguild.lastGame.v1";
 export const OPTIONS_KEY = "h3thievesguild.chartOptions.v1";
 export const THEME_KEY = "h3thievesguild.theme.v1";
+export const HANDICAP_KEY = "h3thievesguild.handicap.v1";
 
 export interface StoredGame {
     dataset: Dataset;
@@ -93,6 +96,26 @@ export function recallThemeMode(): ThemeMode {
         return cleanThemeMode(localStorage.getItem(THEME_KEY));
     } catch {
         return "system";
+    }
+}
+
+/** Store the Handicap calculator's inputs. Returns whether it could. */
+export function rememberHandicapInputs(inputs: HandicapInputs): boolean {
+    try {
+        localStorage.setItem(HANDICAP_KEY, JSON.stringify(inputs));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** The stored Handicap calculator inputs, with defaults for any missing or not valid. */
+export function recallHandicapInputs(): HandicapInputs {
+    try {
+        const text = localStorage.getItem(HANDICAP_KEY);
+        return cleanHandicapInputs(text ? JSON.parse(text) : undefined);
+    } catch {
+        return cleanHandicapInputs(undefined);
     }
 }
 
