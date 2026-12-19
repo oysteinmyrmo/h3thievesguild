@@ -122,6 +122,15 @@ a:focus-visible {
     display: block;
     width: 32px;
     height: 32px;
+    /* The resource pictures are not square: fit them in without stretching. */
+    object-fit: contain;
+}
+
+/* A resource's name in the Resources tooltip, under the player's name, by its picture. */
+.tooltip-resource {
+    justify-self: end;
+    color: var(--text-muted);
+    font-size: 12px;
 }
 
 .tooltip-small {

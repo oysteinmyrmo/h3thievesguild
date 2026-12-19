@@ -3,6 +3,7 @@
 import { axisLabel, escapeHtml, formatAxis, formatShare, formatValue, longDate } from "./format";
 import { displayName, type PlayerNames } from "./names";
 import type { ChartType, XAxisMode } from "./options";
+import { RESOURCE_IDS, RESOURCE_NAMES, RESOURCES_STAT_ID, resourceIcon, type ResourceId } from "./resources";
 import type { ChartTheme } from "./theme.svelte";
 import type { Dataset, PlayerSeries, Unit } from "./wasm/pkg/h3wasm";
 
@@ -18,6 +19,8 @@ export interface ChartSettings {
     xAxis: XAxisMode;
     /** A line per player, or stacked areas of each player's share of the total. */
     chartType: ChartType;
+    /** The resources the Resources chart adds up, and its tooltip lists. All when absent. */
+    resources?: readonly ResourceId[];
     /** For an image: a title above the chart, no zoom bar and no animation. */
     title?: { text: string; subtext: string };
 }
@@ -88,7 +91,17 @@ export function playerShares(dataset: Dataset, players: PlayerSeries[], statId: 
     return new Map(players.map((p, j) => [p.id, byDay.map((shares) => shares[j] ?? null)]));
 }
 
-/** HTML for the tooltip of one day. With `share`, each player's share of the total comes first. */
+/** A picture in a tooltip, at the size of the creature pictures. */
+function tooltipPicture(src: string | null): string {
+    return src === null ? "" : `<img class="tooltip-icon" src="${escapeHtml(src)}" alt="" width="32" height="32">`;
+}
+
+/**
+ * HTML for the tooltip of one day. With `share`, each player's share of the total comes first.
+ *
+ * Gold has the gold picture by each player's value. Resources lists, under each player's total,
+ * the ticked `resources` with their pictures and that player's count.
+ */
 export function tooltipHtml(
     dataset: Dataset,
     statId: string,
@@ -96,6 +109,7 @@ export function tooltipHtml(
     players: PlayerSeries[],
     names: PlayerNames = {},
     share = false,
+    resources: readonly ResourceId[] = RESOURCE_IDS,
 ): string {
     const day = dataset.days[dayIndex];
     if (!day) {
@@ -105,18 +119,22 @@ export function tooltipHtml(
     const date = `Day ${day.day}: ${longDate(day)}`;
     const header = `<strong>${escapeHtml(date)}</strong><br><span class="tooltip-file">${source}</span>`;
     const shares = share ? dayShares(dataset, players, statId, dayIndex) : [];
-    // With labels, each row is a player, a picture and the name with the value, in a grid so
-    // the pictures line up. Without, each row is a player and the value.
-    const labelled = players.some((p) => playerLabel(p, statId, dayIndex) !== null);
+    // With labels or pictures, each row is a player, a picture and the name with the value, in a
+    // grid so the pictures line up. Without, each row is a player and the value.
+    const breakdown = statId === RESOURCES_STAT_ID ? RESOURCE_IDS.filter((id) => resources.includes(id)) : [];
+    const statPicture = statId === "gold" ? resourceIcon("gold") : null;
+    const labelled =
+        statId === RESOURCES_STAT_ID || statPicture !== null || players.some((p) => playerLabel(p, statId, dayIndex) !== null);
     const rows = players.map((p, i) => {
         const raw = playerValues(dataset, p, statId)[dayIndex];
         const value = formatValue(raw, unitOf(dataset, statId));
         const label = playerLabel(p, statId, dayIndex);
-        const icon = playerIcon(p, statId, dayIndex);
+        const out = raw === null || raw === undefined;
+        const icon = playerIcon(p, statId, dayIndex) ?? (out ? null : statPicture);
         const marker = `<span class="tooltip-marker" style="background:${escapeHtml(p.color)}"></span>`;
         const player = `${marker}${escapeHtml(displayName(p, names))}:`;
         let shown: string;
-        if (share && (raw === null || raw === undefined)) {
+        if (share && out) {
             // A player out of the game has no share, rather than 0%.
             shown = `<strong>—</strong>`;
         } else if (label === null) {
@@ -131,8 +149,16 @@ export function tooltipHtml(
         if (!labelled) {
             return `${player} ${shown}`;
         }
-        const picture = icon === null ? "" : `<img class="tooltip-icon" src="${escapeHtml(icon)}" alt="" width="32" height="32">`;
-        return `<span>${player}</span><span>${picture}</span><span>${shown}</span>`;
+        const row = `<span>${player}</span><span>${tooltipPicture(icon)}</span><span>${shown}</span>`;
+        // A player out of the game, or a day without a save, has nothing to break down.
+        const parts = out
+            ? []
+            : breakdown.map((id) => {
+                  const count = formatValue(p.values[id]?.[dayIndex] ?? 0, "count");
+                  const name = `<span class="tooltip-resource">${RESOURCE_NAMES[id]}</span>`;
+                  return `${name}<span>${tooltipPicture(resourceIcon(id))}</span><span>${count}</span>`;
+              });
+        return row + parts.join("");
     });
     return labelled
         ? `${header}<div class="tooltip-grid">${rows.join("")}</div>`
@@ -304,7 +330,9 @@ export function statChartOption(dataset: Dataset, statId: string, settings: Char
             textStyle: { color: theme.text },
             formatter: (params: { dataIndex: number }[] | { dataIndex: number }) => {
                 const first = Array.isArray(params) ? params[0] : params;
-                return first ? tooltipHtml(dataset, statId, first.dataIndex, players, settings.names, share) : "";
+                return first
+                    ? tooltipHtml(dataset, statId, first.dataIndex, players, settings.names, share, settings.resources)
+                    : "";
             },
         },
         xAxis: {
