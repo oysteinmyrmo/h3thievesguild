@@ -106,22 +106,25 @@
     <section class="view" aria-label={at.current.name}>
         <div class="main">
             <h2>{at.current.name}</h2>
-            {#if at.current.id === RESOURCES_STAT_ID}
-                <ResourcePicker />
-            {/if}
-            <div class="chart">
-                {#if empty}
-                    <p class="empty" data-testid="no-resources">Tick a resource to show it</p>
-                {:else}
-                    <StatChart
-                        dataset={shown}
-                        stat={at.current}
-                        hidden={game.hidden}
-                        names={game.names}
-                        compact={false}
-                        options={game.options}
-                    />
+            <!-- One height for every chart, the checkboxes included, so Previous and Next stay put. -->
+            <div class="plot">
+                {#if at.current.id === RESOURCES_STAT_ID}
+                    <ResourcePicker />
                 {/if}
+                <div class="chart">
+                    {#if empty}
+                        <p class="empty" data-testid="no-resources">Tick a resource to show it</p>
+                    {:else}
+                        <StatChart
+                            dataset={shown}
+                            stat={at.current}
+                            hidden={game.hidden}
+                            names={game.names}
+                            compact={false}
+                            options={game.options}
+                        />
+                    {/if}
+                </div>
             </div>
             <nav class="stepper" aria-label="Charts">
                 <button
@@ -225,9 +228,18 @@
         font-size: 18px;
     }
 
-    .chart {
+    .plot {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
         height: min(68vh, 640px);
         margin-top: 8px;
+    }
+
+    /* The chart takes what the checkboxes leave. */
+    .chart {
+        flex: 1;
+        min-height: 0;
     }
 
     .empty {

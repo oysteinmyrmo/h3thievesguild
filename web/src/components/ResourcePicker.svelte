@@ -29,9 +29,9 @@
     /* One chip per resource, wrapping onto more lines on narrow screens. */
     .picker {
         display: flex;
+        flex: none;
         flex-wrap: wrap;
         gap: 8px;
-        margin-top: 8px;
     }
 
     .resource {

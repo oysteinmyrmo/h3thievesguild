@@ -301,6 +301,26 @@ test("the arrow keys still step through the charts after ticking a resource", as
     await expect(page.getByTestId("table-resources")).toHaveCount(1);
 });
 
+test("Previous and Next stay in place on the Resources chart, below its checkboxes", async ({ page }) => {
+    await choose(page, RESOURCES);
+    const stepper = page.getByRole("navigation", { name: "Charts" });
+    const top = async () => (await stepper.boundingBox())!.y;
+    const onGold = await top();
+    await showChart(page, "resources");
+    expect(await top()).toBe(onGold);
+    // The chart gives up the checkboxes' height, so it stays clear of them.
+    const picker = (await page.getByRole("group", { name: "Resources to add up", exact: true }).boundingBox())!;
+    const chart = (await page.getByTestId("chart-resources").boundingBox())!;
+    expect(chart.y).toBeGreaterThanOrEqual(picker.y + picker.height);
+    expect(chart.height).toBeGreaterThan(200);
+    // Also with nothing ticked.
+    for (const id of ["wood", "mercury", "ore", "sulfur", "crystal", "gems"]) {
+        await page.getByTestId(`resource-${id}`).uncheck();
+    }
+    await expect(page.getByTestId("no-resources")).toBeVisible();
+    expect(await top()).toBe(onGold);
+});
+
 test("the x-axis shows day numbers or dates, and the choice is remembered", async ({ page }) => {
     await choose(page, RESOURCES);
     await expect(page.getByTestId("table-gold").locator("tbody th")).toHaveText(["1", "2", "3"]);
