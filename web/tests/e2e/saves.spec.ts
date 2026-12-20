@@ -519,7 +519,7 @@ test("the Resources chart sums the ticked resources", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Resources", level: 2, exact: true })).toBeVisible();
 
     // Six boxes in the game's order, all ticked at first.
-    const picker = page.getByRole("group", { name: "Resources" });
+    const picker = page.getByRole("group", { name: "Resources to add up", exact: true });
     await expect(picker.locator("label")).toHaveText(["Wood", "Mercury", "Ore", "Sulfur", "Crystal", "Gems"]);
     const boxes = picker.getByRole("checkbox");
     await expect(boxes).toHaveCount(6);
@@ -528,7 +528,7 @@ test("the Resources chart sums the ticked resources", async ({ page }) => {
     }
     // Every picture is in the built site and has loaded.
     // (Through a CSS selector: evaluateAll through the role locator crashes Firefox's page.)
-    const images = page.locator('[role="group"][aria-label="Resources"] img');
+    const images = page.locator('[role="group"][aria-label="Resources to add up"] img');
     const widths = () => images.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).naturalWidth));
     await expect.poll(async () => (await widths()).filter((w) => w > 0)).toHaveLength(6);
 

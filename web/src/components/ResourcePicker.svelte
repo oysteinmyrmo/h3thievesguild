@@ -9,7 +9,7 @@
     }
 </script>
 
-<div class="picker" role="group" aria-label="Resources">
+<div class="picker" role="group" aria-label="Resources to add up">
     {#each RESOURCE_IDS as id (id)}
         {@const ticked = game.options.resources.includes(id)}
         <label class="resource" class:ticked>
