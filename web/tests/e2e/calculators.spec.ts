@@ -24,6 +24,10 @@ test("the sidebar opens the calculators, which list Handicap", async ({ page }) 
     await expect(page).toHaveURL(/#\/calculators$/);
     await expect(page.getByRole("heading", { name: "Calculators", level: 1 })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Calculators" })).toHaveAttribute("aria-current", "page");
+    // Only built calculators are listed: no "coming soon" entries.
+    const list = page.getByRole("main").getByRole("listitem");
+    await expect(list).toHaveCount(1);
+    await expect(list.getByRole("link")).toHaveText(["Handicap"]);
     await page.getByRole("link", { name: "Handicap" }).click();
     await expect(page).toHaveURL(/#\/calculators\/handicap$/);
     await expect(page.getByRole("heading", { name: "Handicap", level: 1 })).toBeVisible();
