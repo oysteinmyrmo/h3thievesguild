@@ -17,6 +17,7 @@ import {
     type ChartSettings,
 } from "../../src/lib/chart";
 import type { PlayerSeries } from "../../src/lib/wasm/pkg/h3wasm";
+import { RESOURCE_IDS, resourceIcon, withResourcesChart } from "../../src/lib/resources";
 import { CREATURES, MAP_VISIBILITY, RESOURCES, dataset } from "./saves";
 
 const theme = { text: "#111", muted: "#666", gridLine: "#ddd", missing: "rgba(0,0,0,0.1)", tooltipBackground: "#fff" };
@@ -43,6 +44,17 @@ type Series = {
     markLine?: { data: Marker[]; label: { show: boolean } };
     markArea?: { data: { xAxis: string }[][] };
 };
+
+/** A player's row in the Gold tooltip: the gold picture, then the value. */
+function goldRow(player: string, shown: string): string {
+    const gold = `<img class="tooltip-icon" src="assets/resources/gold.webp" alt="" width="32" height="32">`;
+    return `${player}:</span><span>${gold}</span><span>${shown}</span>`;
+}
+
+/** A player's row in a tooltip with pictures, for a player without a value: no picture. */
+function emptyRow(player: string, shown: string): string {
+    return `${player}:</span><span></span><span>${shown}</span>`;
+}
 
 function series(option: ReturnType<typeof statChartOption>): Series[] {
     return option.series as Series[];
@@ -261,18 +273,18 @@ describe("the stacked share view", () => {
         const two = full.players.slice(0, 2);
         const html = tooltipHtml(full, "gold", 0, two, {}, true);
         // Red 2,500 and blue 3,400 gold on day 1.
-        expect(html).toContain("Red: <strong>42.4%</strong> (2,500)");
-        expect(html).toContain("Blue: <strong>57.6%</strong> (3,400)");
+        expect(html).toContain(goldRow("Red", "<strong>42.4%</strong> (2,500)"));
+        expect(html).toContain(goldRow("Blue", "<strong>57.6%</strong> (3,400)"));
         const gap = dataset([RESOURCES[0]!, RESOURCES[2]!]);
-        expect(tooltipHtml(gap, "gold", 1, gap.players, {}, true)).toContain("Red: <strong>—</strong><br>");
+        expect(tooltipHtml(gap, "gold", 1, gap.players, {}, true)).toContain(emptyRow("Red", "<strong>—</strong>"));
         // Out of the game on day 3, blue has no gold that day and no share.
-        expect(tooltipHtml(full, "gold", 2, full.players, {}, true)).toContain("Blue: <strong>0.0%</strong> (0)");
+        expect(tooltipHtml(full, "gold", 2, full.players, {}, true)).toContain(goldRow("Blue", "<strong>0.0%</strong> (0)"));
         // After that day a player has no value at all: no share, and the others still make 100%.
         const after = {
             ...full,
             players: full.players.map((p) => (p.id === "tan" ? { ...p, values: { ...p.values, gold: [2500, 3100, null] } } : p)),
         };
-        expect(tooltipHtml(after, "gold", 2, after.players, {}, true)).toContain("Tan: <strong>—</strong><br>");
+        expect(tooltipHtml(after, "gold", 2, after.players, {}, true)).toContain(emptyRow("Tan", "<strong>—</strong>"));
         expect(sum(dayShares(after, after.players, "gold", 2))).toBeCloseTo(100, 9);
     });
 });
@@ -308,28 +320,28 @@ describe("tooltipHtml", () => {
         const html = tooltipHtml(full, "gold", 2, full.players.slice(0, 2));
         expect(html).toContain("Day 3: Month 1, Week 1, Day 3");
         expect(html).toContain("[hotseat] 113.GM5");
-        expect(html).toContain("Red: <strong>10,700</strong>");
+        expect(html).toContain(goldRow("Red", "<strong>10,700</strong>"));
         // Out of the game that day.
-        expect(html).toContain("Blue: <strong>0</strong>");
+        expect(html).toContain(goldRow("Blue", "<strong>0</strong>"));
     });
 
     it("says when a day has no save", () => {
         const gap = dataset([RESOURCES[0]!, RESOURCES[2]!]);
         const html = tooltipHtml(gap, "gold", 1, gap.players);
         expect(html).toContain("No save for this day");
-        expect(html).toContain("Red: <strong>—</strong>");
+        expect(html).toContain(emptyRow("Red", "<strong>—</strong>"));
     });
 
     it("shows players' names, escaped", () => {
         const html = tooltipHtml(full, "gold", 0, full.players.slice(0, 2), { red: "<b>Ann</b> & {a}" });
-        expect(html).toContain("&lt;b&gt;Ann&lt;/b&gt; &amp; {a}: <strong>2,500</strong>");
-        expect(html).toContain("Blue: <strong>3,400</strong>");
+        expect(html).toContain(goldRow("&lt;b&gt;Ann&lt;/b&gt; &amp; {a}", "<strong>2,500</strong>"));
+        expect(html).toContain(goldRow("Blue", "<strong>3,400</strong>"));
     });
 
     it("escapes file names", () => {
         const named = dataset([{ ...RESOURCES[0]!, name: "<img src=x onerror=alert(1)>.GM8" }]);
         const html = tooltipHtml(named, "gold", 0, named.players);
-        expect(html).not.toContain("<img");
+        expect(html).not.toContain("<img src=x");
         expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;.GM8");
     });
 
@@ -466,5 +478,121 @@ describe("main hero changes", () => {
         const isObject = (v: unknown) => typeof v === "object" && v !== null;
         expect(data(statChartOption(game, "mainHeroArmyValue", share)).some(isObject)).toBe(false);
         expect(data(statChartOption(game, "gold", detail)).some(isObject)).toBe(false);
+    });
+});
+
+describe("resource pictures", () => {
+    const full = dataset(RESOURCES);
+    const img = (id: string, alt = "") =>
+        `<img class="tooltip-icon" src="assets/resources/${id}.webp" alt="${alt}" width="32" height="32">`;
+    /** A resource's picture and a player's count of it, side by side. */
+    const item = (id: string, name: string, count: string) => `<span>${img(id, name)}</span><span>${count}</span>`;
+    /** A player's line in the Resources tooltip: name, total, then the resources. */
+    const line = (player: string, total: string, items: string[]) => `${player}:</span><span>${total}</span>${items.join("")}`;
+
+    it("puts each player on one line: the total, then the ticked resources in game order, with pictures", () => {
+        const shown = withResourcesChart(full, ["ore", "wood"]);
+        const html = tooltipHtml(shown, "resources", 1, shown.players, {}, false, ["ore", "wood"]);
+        // Red on day 2: wood 15, ore 16, total 31; blue: no wood, 23 ore.
+        expect(html).toContain(line("Red", "<strong>31</strong>", [item("wood", "Wood", "15"), item("ore", "Ore", "16")]) + "<span>");
+        expect(html).toContain(line("Blue", "<strong>23</strong>", [item("wood", "Wood", "0"), item("ore", "Ore", "23")]));
+        // A grid with a column for the name and the total, then a picture and a count per resource,
+        // so the pictures line up from player to player.
+        expect(html).toContain(`<div class="tooltip-grid tooltip-resources" style="grid-template-columns: auto auto repeat(2, 32px auto)">`);
+        // One line per player: eight names, sixteen pictures, nothing for the resources not ticked.
+        expect(html.match(/tooltip-marker/g)).toHaveLength(8);
+        expect(html.match(/tooltip-icon/g)).toHaveLength(16);
+        for (const id of ["mercury", "sulfur", "crystal", "gems"]) {
+            expect(html).not.toContain(`${id}.webp`);
+        }
+    });
+
+    it("lists every resource when no choice is given", () => {
+        const shown = withResourcesChart(full, RESOURCE_IDS);
+        const html = tooltipHtml(shown, "resources", 1, shown.players.slice(0, 1));
+        expect(html).toContain(
+            line("Red", "<strong>58</strong>", [
+                item("wood", "Wood", "15"),
+                item("mercury", "Mercury", "17"),
+                item("ore", "Ore", "16"),
+                item("sulfur", "Sulfur", "5"),
+                item("crystal", "Crystal", "5"),
+                item("gems", "Gems", "0"),
+            ]),
+        );
+        expect(html).toContain("repeat(6, 32px auto)");
+    });
+
+    it("shows 0 for a ticked resource a player has none of", () => {
+        const shown = withResourcesChart(full, ["wood", "mercury"]);
+        const html = tooltipHtml(shown, "resources", 1, [shown.players[1]!], {}, false, ["wood", "mercury"]);
+        // Blue on day 2: no wood, 12 mercury.
+        expect(html).toContain(line("Blue", "<strong>12</strong>", [item("wood", "Wood", "0"), item("mercury", "Mercury", "12")]));
+    });
+
+    it("lists only the visible players", () => {
+        const shown = withResourcesChart(full, RESOURCE_IDS);
+        const visible = shown.players.filter((p) => p.id !== "blue");
+        const html = tooltipHtml(shown, "resources", 1, visible);
+        expect(html).not.toContain("Blue:");
+        expect(html.match(/tooltip-marker/g)).toHaveLength(7);
+        expect(html.match(/tooltip-icon/g)).toHaveLength(7 * 6);
+    });
+
+    it("shows the zeros on the day a player is out, and nothing after", () => {
+        const shown = withResourcesChart(full, ["wood"]);
+        // Blue is out on day 3: 0 of everything that day.
+        const day = tooltipHtml(shown, "resources", 2, shown.players.slice(0, 2), {}, false, ["wood"]);
+        expect(day).toContain(line("Blue", "<strong>0</strong>", [item("wood", "Wood", "0")]));
+        // After that day blue has no value: no resources, and empty cells keep the grid in line.
+        const out = { ...shown, players: shown.players.map((p) => (p.id === "blue" ? { ...p, values: { ...p.values, resources: [5, 54, null] } } : p)) };
+        const after = tooltipHtml(out, "resources", 2, out.players.slice(0, 2), {}, false, ["wood"]);
+        expect(after).toContain(line("Red", "<strong>19</strong>", [item("wood", "Wood", "19")]));
+        expect(after).toContain(line("Blue", "<strong>—</strong>", ["<span></span><span></span>"]) + "</div>");
+        expect(after.match(/tooltip-icon/g)).toHaveLength(1);
+    });
+
+    it("shows no resources on a day without a save", () => {
+        const gap = withResourcesChart(dataset([RESOURCES[0]!, RESOURCES[2]!]), RESOURCE_IDS);
+        const html = tooltipHtml(gap, "resources", 1, gap.players);
+        expect(html).toContain("Red:</span><span><strong>—</strong></span>");
+        expect(html).not.toContain("tooltip-icon");
+        // No columns for resources, so that CSS does not drop a repeat of 0 and fall back.
+        expect(html).toContain(`style="grid-template-columns: auto auto"`);
+    });
+
+    it("shows shares of the sum in the stacked view, with a dash for a player who is out", () => {
+        const shown = withResourcesChart(full, ["wood", "ore"]);
+        const two = shown.players.slice(0, 2);
+        // Day 2: red 15 + 16 = 31, blue 0 + 23 = 23, of 54.
+        const html = tooltipHtml(shown, "resources", 1, two, {}, true, ["wood", "ore"]);
+        expect(html).toContain(line("Red", "<strong>57.4%</strong> (31)", [item("wood", "Wood", "15"), item("ore", "Ore", "16")]));
+        expect(html).toContain(line("Blue", "<strong>42.6%</strong> (23)", [item("wood", "Wood", "0"), item("ore", "Ore", "23")]));
+        const out = { ...shown, players: shown.players.map((p) => (p.id === "blue" ? { ...p, values: { ...p.values, resources: [5, 23, null] } } : p)) };
+        const after = tooltipHtml(out, "resources", 2, out.players.slice(0, 2), {}, true, ["wood", "ore"]);
+        expect(after).toContain("Red:</span><span><strong>100.0%</strong> (40)</span>");
+        expect(after).toContain("Blue:</span><span><strong>—</strong></span><span></span>");
+    });
+
+    it("passes the ticked resources from the chart settings to the tooltip", () => {
+        const shown = withResourcesChart(full, ["gems"]);
+        const option = statChartOption(shown, "resources", { ...detail, resources: ["gems"] });
+        const html = (option.tooltip.formatter as (p: { dataIndex: number }[]) => string)([{ dataIndex: 1 }]);
+        expect(html).toContain("gems.webp");
+        expect(html).not.toContain("wood.webp");
+    });
+
+    it("shows the gold picture with each player's gold", () => {
+        const html = tooltipHtml(full, "gold", 0, full.players);
+        expect(html.match(/assets\/resources\/gold\.webp/g)).toHaveLength(8);
+        expect(html).toContain(`Red:</span><span>${img("gold")}</span><span><strong>2,500</strong></span>`);
+        expect(html).not.toContain("tooltip-resources");
+    });
+
+    it("are all in the site", () => {
+        const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
+        for (const id of ["gold", ...RESOURCE_IDS] as const) {
+            expect(existsSync(join(assets, resourceIcon(id))), id).toBe(true);
+        }
     });
 });

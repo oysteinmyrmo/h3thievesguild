@@ -6,6 +6,7 @@
 import { statChartOption, type ChartSettings } from "./chart";
 import { echarts } from "./echarts";
 import type { ChartType } from "./options";
+import { RESOURCE_IDS, RESOURCES_STAT_ID, resourcesTitle, type ResourceId } from "./resources";
 import { zipStore } from "./zip";
 import type { Dataset, StatInfo } from "./wasm/pkg/h3wasm";
 
@@ -33,14 +34,30 @@ export function chartFileName(dataset: Dataset, stat: StatInfo): string {
     return fileName(`${printable(dataset.map.name)} - ${stat.name}`, "png");
 }
 
+/** The title above a chart in its image. The Resources chart names the resources it adds up. */
+export function chartTitleText(stat: StatInfo, chartType: ChartType, resources: readonly ResourceId[]): string {
+    const name = stat.id === RESOURCES_STAT_ID ? resourcesTitle(resources) : stat.name;
+    return chartType === "share" ? `${name}, share of the total` : name;
+}
+
 /**
  * The image's title: the statistic's name, and under it the map name, then the chart's
  * description if it has one. Games remembered before descriptions have no `description` field.
  */
-export function chartTitle(dataset: Dataset, stat: StatInfo, chartType: ChartType): { text: string; subtext: string } {
-    const text = chartType === "share" ? `${stat.name}, share of the total` : stat.name;
+export function chartTitle(
+    dataset: Dataset,
+    stat: StatInfo,
+    chartType: ChartType,
+    resources: readonly ResourceId[] = RESOURCE_IDS,
+): { text: string; subtext: string } {
+    const text = chartTitleText(stat, chartType, resources);
     const map = printable(dataset.map.name);
     return { text, subtext: stat.description ? `${map}\n${stat.description}` : map };
+}
+
+/** The charts to save with "all charts": every one, but Resources only when a resource is ticked. */
+export function exportedStats(dataset: Dataset, resources: readonly ResourceId[]): StatInfo[] {
+    return dataset.playerStats.filter((s) => s.id !== RESOURCES_STAT_ID || resources.length > 0);
 }
 
 /** Draw one chart off screen and return it as a PNG image. */
@@ -48,7 +65,7 @@ export async function chartPng(dataset: Dataset, stat: StatInfo, settings: Omit<
     const element = document.createElement("div");
     const chart = echarts.init(element, null, { renderer: "canvas", width: EXPORT_WIDTH, height: EXPORT_HEIGHT });
     try {
-        const title = chartTitle(dataset, stat, settings.chartType);
+        const title = chartTitle(dataset, stat, settings.chartType, settings.resources ?? RESOURCE_IDS);
         chart.setOption(statChartOption(dataset, stat.id, { ...settings, compact: false, title }));
         const url = chart.getDataURL({
             type: "png",
@@ -61,10 +78,10 @@ export async function chartPng(dataset: Dataset, stat: StatInfo, settings: Omit<
     }
 }
 
-/** Every chart as a PNG image in one ZIP file. */
+/** Every chart as a PNG image in one ZIP file, from the data set the page shows. */
 export async function chartsZip(dataset: Dataset, settings: Omit<ChartSettings, "compact" | "title">): Promise<Blob> {
     const entries = [];
-    for (const stat of dataset.playerStats) {
+    for (const stat of exportedStats(dataset, settings.resources ?? RESOURCE_IDS)) {
         const png = await chartPng(dataset, stat, settings);
         entries.push({ name: chartFileName(dataset, stat), data: new Uint8Array(await png.arrayBuffer()) });
     }

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_HANDICAP_INPUTS } from "../../src/lib/handicap";
 import { DEFAULT_OPTIONS, cleanOptions } from "../../src/lib/options";
+import { RESOURCE_IDS } from "../../src/lib/resources";
 import {
     HANDICAP_KEY,
     OPTIONS_KEY,
@@ -93,20 +94,33 @@ describe("remembering the last game", () => {
 
 describe("remembering the chart options", () => {
     it("numbers the days on the x-axis until told otherwise", () => {
-        expect(DEFAULT_OPTIONS).toEqual({ xAxis: "day", chartType: "lines" });
+        expect(DEFAULT_OPTIONS).toEqual({ xAxis: "day", chartType: "lines", resources: [...RESOURCE_IDS] });
         expect(recallOptions()).toEqual(DEFAULT_OPTIONS);
     });
 
     it("stores and restores them, apart from the game", () => {
-        expect(rememberOptions({ xAxis: "date", chartType: "share" })).toBe(true);
-        expect(recallOptions()).toEqual({ xAxis: "date", chartType: "share" });
+        const options = { xAxis: "date", chartType: "share", resources: ["wood", "ore"] } as const;
+        expect(rememberOptions({ ...options, resources: [...options.resources] })).toBe(true);
+        expect(recallOptions()).toEqual(options);
         forgetGame();
-        expect(recallOptions()).toEqual({ xAxis: "date", chartType: "share" });
+        expect(recallOptions()).toEqual(options);
     });
 
     it("keeps options stored before there was a chart type, with lines", () => {
         localStorage.setItem(OPTIONS_KEY, '{"xAxis":"date"}');
-        expect(recallOptions()).toEqual({ xAxis: "date", chartType: "lines" });
+        expect(recallOptions()).toEqual({ ...DEFAULT_OPTIONS, xAxis: "date" });
+    });
+
+    it("ticks every resource for options stored before there were resources", () => {
+        localStorage.setItem(OPTIONS_KEY, '{"xAxis":"date","chartType":"share"}');
+        expect(recallOptions()).toEqual({ xAxis: "date", chartType: "share", resources: [...RESOURCE_IDS] });
+    });
+
+    it("keeps only known resources from the stored choice, and an empty choice empty", () => {
+        localStorage.setItem(OPTIONS_KEY, '{"resources":["gems","nope"]}');
+        expect(recallOptions().resources).toEqual(["gems"]);
+        localStorage.setItem(OPTIONS_KEY, '{"resources":[]}');
+        expect(recallOptions().resources).toEqual([]);
     });
 
     it("falls back to the default for anything not valid", () => {
@@ -114,13 +128,13 @@ describe("remembering the chart options", () => {
             localStorage.setItem(OPTIONS_KEY, text);
             expect(recallOptions()).toEqual(DEFAULT_OPTIONS);
         }
-        expect(cleanOptions({ xAxis: "date", other: 1 })).toEqual({ xAxis: "date", chartType: "lines" });
-        expect(cleanOptions({ xAxis: "nope", chartType: "share" })).toEqual({ xAxis: "day", chartType: "share" });
+        expect(cleanOptions({ xAxis: "date", other: 1 })).toEqual({ ...DEFAULT_OPTIONS, xAxis: "date" });
+        expect(cleanOptions({ xAxis: "nope", chartType: "share" })).toEqual({ ...DEFAULT_OPTIONS, chartType: "share" });
     });
 
     it("copes without storage, or with storage that fails", () => {
         vi.stubGlobal("localStorage", undefined);
-        expect(rememberOptions({ xAxis: "date", chartType: "share" })).toBe(false);
+        expect(rememberOptions({ ...DEFAULT_OPTIONS, xAxis: "date" })).toBe(false);
         expect(recallOptions()).toEqual(DEFAULT_OPTIONS);
         vi.unstubAllGlobals();
         const spy = vi.spyOn(localStorage, "getItem").mockImplementation(() => {

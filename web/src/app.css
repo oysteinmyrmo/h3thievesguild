@@ -122,6 +122,19 @@ a:focus-visible {
     display: block;
     width: 32px;
     height: 32px;
+    /* The resource pictures are not square: fit them in without stretching. */
+    object-fit: contain;
+}
+
+/* The Resources tooltip: one line per player, the total, then a picture and a count per resource. */
+.tooltip-resources {
+    column-gap: 6px;
+}
+
+/* A little more room after the total and each count (every second cell, as each line has an
+   even number), so each picture reads with the count after it. */
+.tooltip-resources > span:nth-child(even) {
+    padding-right: 6px;
 }
 
 .tooltip-small {

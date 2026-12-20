@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chartTitle, fileName, printable } from "../../src/lib/export";
+import { chartTitle, chartTitleText, exportedStats, fileName, printable } from "../../src/lib/export";
+import { RESOURCE_IDS, withResourcesChart } from "../../src/lib/resources";
 import { crc32, zipStore } from "../../src/lib/zip";
 import type { StatInfo } from "../../src/lib/wasm/pkg/h3wasm";
 import { RESOURCES, dataset } from "./saves";
@@ -96,5 +97,39 @@ describe("chart title", () => {
 
     it("names the share of the total in the stacked view", () => {
         expect(chartTitle(game, stat("mainHeroArmyValue"), "share").text).toBe("Main hero army strength, share of the total");
+    });
+});
+
+describe("the Resources chart as an image", () => {
+    const full = dataset(RESOURCES);
+    const stat = (shown: typeof full, id: string) => shown.playerStats.find((s) => s.id === id)!;
+
+    it("names the ticked resources in the title", () => {
+        const shown = withResourcesChart(full, ["wood", "ore"]);
+        expect(chartTitleText(stat(shown, "resources"), "lines", ["wood", "ore"])).toBe("Resources: wood, ore");
+        expect(chartTitleText(stat(shown, "resources"), "share", ["ore", "wood"])).toBe("Resources: wood, ore, share of the total");
+    });
+
+    it("puts the resources title above the map name in the image", () => {
+        const shown = withResourcesChart(full, ["wood", "ore"]);
+        expect(chartTitle(shown, stat(shown, "resources"), "lines", ["wood", "ore"])).toEqual({
+            text: "Resources: wood, ore",
+            subtext: "SaveGameTester_Resources",
+        });
+    });
+
+    it("keeps the other charts' titles", () => {
+        expect(chartTitleText(stat(full, "gold"), "lines", ["wood"])).toBe("Gold");
+        expect(chartTitleText(stat(full, "gold"), "share", ["wood"])).toBe("Gold, share of the total");
+    });
+
+    it("is exported once with all charts, and left out when no resource is ticked", () => {
+        const all = exportedStats(withResourcesChart(full, RESOURCE_IDS), RESOURCE_IDS).map((s) => s.id);
+        expect(all.filter((id) => id === "resources")).toHaveLength(1);
+        expect(all).not.toContain("wood");
+        expect(all).toHaveLength(full.playerStats.length - 5);
+        const none = exportedStats(withResourcesChart(full, []), []).map((s) => s.id);
+        expect(none).not.toContain("resources");
+        expect(none).toEqual(all.filter((id) => id !== "resources"));
     });
 });
