@@ -287,6 +287,20 @@ test("the arrows step to the previous and next chart, across categories and wrap
     await expect(page.getByTestId("table-mapExplored")).toHaveCount(1);
 });
 
+test("the arrow keys still step through the charts after ticking a resource", async ({ page }) => {
+    await choose(page, RESOURCES);
+    await showChart(page, "resources");
+    await page.getByTestId("resource-ore").uncheck();
+    // A click leaves the box focused, except in WebKit (as in Safari): focus it to be sure.
+    await page.getByTestId("resource-ore").focus();
+    await expect(page.getByTestId("resource-ore")).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("table-armyStrength")).toHaveCount(1);
+    await expect(page).toHaveURL(/#\/saves\/armyStrength$/);
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByTestId("table-resources")).toHaveCount(1);
+});
+
 test("the x-axis shows day numbers or dates, and the choice is remembered", async ({ page }) => {
     await choose(page, RESOURCES);
     await expect(page.getByTestId("table-gold").locator("tbody th")).toHaveText(["1", "2", "3"]);

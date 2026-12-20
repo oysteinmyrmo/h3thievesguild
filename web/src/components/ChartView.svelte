@@ -30,13 +30,15 @@
         return at && to.group !== at.current.group ? `${to.name} (${to.group})` : to.name;
     }
 
-    /** The left and right arrow keys step through the charts, unless typing or in a dialog. */
+    /** The left and right arrow keys step through the charts, unless in a field that uses them, or in a dialog. */
     function step(event: KeyboardEvent) {
         if (!at || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
             return;
         }
         const target = event.target as HTMLElement | null;
-        if (target?.closest("input, select, textarea, dialog")) {
+        // A checkbox, such as a resource's, has no use for the arrow keys; text fields, dropdowns,
+        // sliders and radio buttons do.
+        if (target?.closest('input:not([type="checkbox"]), select, textarea, dialog')) {
             return;
         }
         const to = event.key === "ArrowLeft" ? at.previous : event.key === "ArrowRight" ? at.next : undefined;
