@@ -123,8 +123,9 @@ impl DatasetBuilder {
 /// handicap above 10 tenths. Its message says which.
 #[wasm_bindgen(js_name = handicap, unchecked_return_type = "HandicapResult")]
 pub fn handicap(#[wasm_bindgen(unchecked_param_type = "HandicapInput")] input: JsValue) -> Result<JsValue, JsValue> {
-    let input: HandicapInput =
-        serde_wasm_bindgen::from_value(input).map_err(|e| JsValue::from(js_sys::Error::new(&e.to_string())))?;
+    // serde-wasm-bindgen's error is already a JavaScript `Error` with the reason as its message.
+    // Its `to_string` would be "Error: reason", which the page would show as "Error: Error: …".
+    let input: HandicapInput = serde_wasm_bindgen::from_value(input).map_err(JsValue::from)?;
     let result = h3calc::calculate(&input).map_err(|e| JsValue::from(js_sys::Error::new(&e.to_string())))?;
     to_js(&result)
 }

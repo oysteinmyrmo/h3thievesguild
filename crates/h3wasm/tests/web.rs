@@ -217,9 +217,14 @@ fn handicap_throws_an_error_for_an_unknown_difficulty() {
         .unwrap_err()
         .dyn_into()
         .expect("an Error");
-    assert!(
-        String::from(error.message()).contains("hardest"),
-        "{}",
-        String::from(error.message())
-    );
+    let message = String::from(error.message());
+    assert!(message.starts_with("unknown variant `hardest`"), "{message}");
+}
+
+#[wasm_bindgen_test]
+fn handicap_throws_an_error_for_input_of_the_wrong_type() {
+    let error: Error = handicap(JsValue::from(7)).unwrap_err().dyn_into().expect("an Error");
+    let message = String::from(error.message());
+    // The message is the reason alone, so the page's "Error: …" does not say it twice.
+    assert!(message.starts_with("invalid type"), "{message}");
 }
