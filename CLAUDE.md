@@ -9,6 +9,7 @@ Rust parses save files, builds per-day data sets, and runs as WebAssembly in a S
 | --- | --- |
 | `crates/h3save` | Save file parser. `docs/save-format.md` documents the format. |
 | `crates/h3dataset` | Turns a game's saves into per-day series (`Dataset`) for the charts. Statistics are in `src/stats.rs`. |
+| `crates/h3calc` | Calculators' rules, starting with handicap. No save files involved. |
 | `crates/h3wasm` | WebAssembly bindings. TypeScript types are generated from the Rust types (tsify). |
 | `web/` | Svelte 5, TypeScript and ECharts site. `src/lib` has logic, `src/components` has views. |
 | `test_data/` | Real saves, one folder per scenario, each with an `info.txt` saying what is in them. |
@@ -24,7 +25,7 @@ Rust parses save files, builds per-day data sets, and runs as WebAssembly in a S
 - **HotA values.** Use Horn of the Abyss numbers unless a spec says otherwise.
 - **Narrow screens.** Phone layout is a later feature, but every view should wrap or scroll and
   avoid fixed widths.
-- **No panics on user files.** `h3save`, `h3dataset` and `h3wasm` deny indexing, unwrapping and
+- **No panics on user input.** `h3save`, `h3dataset`, `h3calc` and `h3wasm` deny indexing, unwrapping and
   unchecked arithmetic outside tests (see each `lib.rs`). Keep it that way in new crates too.
 - **Pictures** come from the Heroes 3 wiki and are not ours. Every picture folder under
   `web/public/assets` has a `SOURCE.md` saying where each picture came from and that it is used
