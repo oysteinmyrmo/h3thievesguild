@@ -126,11 +126,15 @@ a:focus-visible {
     object-fit: contain;
 }
 
-/* A resource's name in the Resources tooltip, under the player's name, by its picture. */
-.tooltip-resource {
-    justify-self: end;
-    color: var(--text-muted);
-    font-size: 12px;
+/* The Resources tooltip: one line per player, the total, then a picture and a count per resource. */
+.tooltip-resources {
+    column-gap: 6px;
+}
+
+/* A little more room after the total and each count (every second cell, as each line has an
+   even number), so each picture reads with the count after it. */
+.tooltip-resources > span:nth-child(even) {
+    padding-right: 6px;
 }
 
 .tooltip-small {

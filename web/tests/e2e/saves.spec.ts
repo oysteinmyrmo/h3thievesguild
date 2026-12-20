@@ -526,7 +526,8 @@ test("the Resources chart sums the ticked resources", async ({ page }) => {
     }
     await expect(redDay1).toHaveText("5");
 
-    // The tooltip breaks each player's total down into the ticked resources only, in game order.
+    // The tooltip puts each player on one line: the total, then the ticked resources only, in
+    // game order, each with its picture and count.
     const chart = page.getByTestId("chart-resources");
     await chart.hover();
     const pictures = chart.locator("img.tooltip-icon");
@@ -534,6 +535,19 @@ test("the Resources chart sums the ticked resources", async ({ page }) => {
     const sources = await pictures.evaluateAll((imgs) => imgs.map((i) => i.getAttribute("src")));
     expect([...new Set(sources)]).toEqual(["assets/resources/wood.webp", "assets/resources/ore.webp"]);
     expect(sources.slice(0, 2)).toEqual(["assets/resources/wood.webp", "assets/resources/ore.webp"]);
+    // Red's name, total, pictures and counts share a line; blue's line is below it.
+    const cells = chart.locator(".tooltip-resources > span");
+    await expect(cells).toHaveCount(8 * 6);
+    await expect(cells.nth(0)).toHaveText("Red:");
+    const middles = await cells.evaluateAll((spans) =>
+        spans.map((s) => {
+            const r = s.getBoundingClientRect();
+            return Math.round(r.top + r.height / 2);
+        }),
+    );
+    const red = middles.slice(0, 6);
+    expect(Math.max(...red) - Math.min(...red)).toBeLessThanOrEqual(2);
+    expect(middles[6]!).toBeGreaterThan(red[0]! + 16);
 
     // Nothing ticked: a message in place of the chart, and no image to save.
     await page.getByTestId("resource-wood").uncheck();
