@@ -6,7 +6,7 @@ Resources chart and in its checkboxes. Each is named after the statistic's ID (f
 
 ## Source
 
-Downloaded on 2026-12-19 from the Heroes 3 wiki, unchanged (the bytes are as downloaded):
+Downloaded on 2026-12-19 from the Heroes 3 wiki:
 
 | File | From |
 | --- | --- |
@@ -18,7 +18,9 @@ Downloaded on 2026-12-19 from the Heroes 3 wiki, unchanged (the bytes are as dow
 | `crystal.webp` | [Resource_crystal.webp](https://heroes.thelazy.net/images/5/56/Resource_crystal.webp) |
 | `gems.webp` | [Resource_gem.webp](https://heroes.thelazy.net/images/f/f0/Resource_gem.webp) |
 
-The gold, crystal and gems pictures are animated, as the resources on the adventure map are.
+Wood, mercury, ore and sulfur are as downloaded. Gold, crystal and gems are animated on the
+wiki, as on the adventure map; here they are cut down to their first frame, because a
+moving picture on every tooltip line was distracting. The frame's image data is unchanged.
 
 ## Rights
 

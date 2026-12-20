@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -593,6 +593,17 @@ describe("resource pictures", () => {
         const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
         for (const id of ["gold", ...RESOURCE_IDS] as const) {
             expect(existsSync(join(assets, resourceIcon(id))), id).toBe(true);
+        }
+    });
+
+    // Moving pictures in every tooltip line were distracting. A still WebP holds a single image
+    // chunk; an animated one has a VP8X header followed by ANIM and ANMF chunks.
+    it("are all still", () => {
+        const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
+        for (const id of ["gold", ...RESOURCE_IDS] as const) {
+            const bytes = readFileSync(join(assets, resourceIcon(id)));
+            expect(bytes.toString("latin1", 8, 12), id).toBe("WEBP");
+            expect(bytes.toString("latin1", 12, 16), id).toMatch(/^VP8[ L]$/);
         }
     });
 });
