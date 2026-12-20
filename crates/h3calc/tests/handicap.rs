@@ -574,7 +574,17 @@ const KNOWN_SHORT: &[(Difficulty, &[u8], Amounts)] = &[
 
 #[test]
 fn the_results_add_up_to_the_starts() {
-    for (difficulty, handicaps) in setups() {
+    let setups = setups();
+    // A stale entry, one no sampled setup gives, would otherwise pass unnoticed.
+    for (difficulty, handicaps, _) in KNOWN_SHORT {
+        assert!(
+            setups
+                .iter()
+                .any(|(d, h)| d == difficulty && h.as_slice() == *handicaps),
+            "KNOWN_SHORT has {difficulty:?} {handicaps:?}, which is not a sampled setup"
+        );
+    }
+    for (difficulty, handicaps) in setups {
         let result = run(difficulty, &handicaps);
         let count = i32::try_from(handicaps.len()).unwrap();
         let start = start(difficulty);
