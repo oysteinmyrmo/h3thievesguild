@@ -59,6 +59,13 @@ Inputs are remembered between visits, as for every calculator.
      share is a sliver under its start; rounding down makes the sliver a whole unit. (Found with
      an approximate Python copy of the C++; confirmed against the C++ in phase 1.)
    - The 0.99 cut-off for handing out remainders, which can lose a unit to float error.
+     Found in phase 1, checked against the C++ on 480,465 setups: Easy loses 1 gold in 1745
+     of them and Normal in 24; Hard and Expert never.
+   - **Impossible loses units in almost every setup with handicaps** (found in phase 1). Every
+     start is 0 or below (gold -3000, normal -5), so the `fmod` remainders are negative, never
+     pass 0.99, and nothing is handed back: each player can lose up to one unit per resource
+     (8 players: up to 6 gold and 7 normal resource). Also at Impossible, a player with
+     handicap 0 can be told to send gold (Red sends Tan 945 gold with handicaps 0.0, 0.2, 0.5).
 
 ## Approaches
 
