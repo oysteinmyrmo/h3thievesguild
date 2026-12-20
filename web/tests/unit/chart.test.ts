@@ -360,7 +360,7 @@ describe("labels", () => {
 
     it("show the best creature's picture, then its name, then its AI value in small text", () => {
         const html = tooltipHtml(creatures, "bestCreature", 0, creatures.players);
-        expect(html).toContain('<div class="tooltip-grid">');
+        expect(html).toContain('<div class="tooltip-grid tooltip-pictures">');
         expect(html).toContain(row("Red", img("ArchAngel"), `<strong>Archangel</strong> ${small("8,776")}`));
         expect(html).toContain(row("Purple", img("BlackDragon"), `<strong>Black Dragon</strong> ${small("8,721")}`));
         expect(html).toContain(row("Pink", img("AzureDragon"), `<strong>Azure Dragon</strong> ${small("78,845")}`));
@@ -498,7 +498,9 @@ describe("resource pictures", () => {
         expect(html).toContain(line("Blue", "<strong>23</strong>", [item("wood", "Wood", "0"), item("ore", "Ore", "23")]));
         // A grid with a column for the name and the total, then a picture and a count per resource,
         // so the pictures line up from player to player.
-        expect(html).toContain(`<div class="tooltip-grid tooltip-resources" style="grid-template-columns: auto auto repeat(2, 32px auto)">`);
+        expect(html).toContain(
+            `<div class="tooltip-grid tooltip-resources tooltip-pictures" style="grid-template-columns: auto auto repeat(2, 32px auto)">`,
+        );
         // One line per player: eight names, sixteen pictures, nothing for the resources not ticked.
         expect(html.match(/tooltip-marker/g)).toHaveLength(8);
         expect(html.match(/tooltip-icon/g)).toHaveLength(16);
@@ -587,6 +589,27 @@ describe("resource pictures", () => {
         expect(html.match(/assets\/resources\/gold\.webp/g)).toHaveLength(8);
         expect(html).toContain(`Red:</span><span>${img("gold")}</span><span><strong>2,500</strong></span>`);
         expect(html).not.toContain("tooltip-resources");
+    });
+
+    // Rows with a picture are taller than rows without, so a tooltip with pictures gives every
+    // row the picture's height: the rows keep their places from day to day as players go out.
+    it("give every row of the tooltip the same height, also a player out with no picture", () => {
+        // Day 3: Blue is out of the game and has no gold picture.
+        const gold = tooltipHtml(full, "gold", 2, full.players.slice(0, 2));
+        expect(gold).toContain('<div class="tooltip-grid tooltip-pictures">');
+        const shown = withResourcesChart(full, ["wood"]);
+        const out = { ...shown, players: shown.players.map((p) => (p.id === "blue" ? { ...p, values: { ...p.values, resources: [5, 23, null] } } : p)) };
+        const resources = tooltipHtml(out, "resources", 2, out.players.slice(0, 2), {}, false, ["wood"]);
+        expect(resources).toContain('class="tooltip-grid tooltip-resources tooltip-pictures"');
+    });
+
+    it("leave text-only rows at the height of the text", () => {
+        // Hero names have no pictures; nor does Resources with no resource ticked.
+        const named = full.players.map((p) => ({ ...p, labels: { armyStrength: p.values.gold!.map(() => "Sanya") }, icons: {} }));
+        const heroes = { ...full, players: named };
+        expect(tooltipHtml(heroes, "armyStrength", 0, heroes.players)).not.toContain("tooltip-pictures");
+        const shown = withResourcesChart(full, []);
+        expect(tooltipHtml(shown, "resources", 1, shown.players, {}, false, [])).not.toContain("tooltip-pictures");
     });
 
     it("are all in the site", () => {

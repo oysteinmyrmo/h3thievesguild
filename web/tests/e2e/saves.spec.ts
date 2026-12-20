@@ -587,6 +587,33 @@ test("a game remembered before chart descriptions shows its charts without one",
     await expect(page.getByTestId("chart-description")).toHaveCount(0);
 });
 
+test("every row of a tooltip with pictures is a picture's height, also a row without one", async ({ page }) => {
+    await choose(page, RESOURCES);
+    await expect(page.getByTestId("table-gold")).toHaveCount(1);
+    // No player in the test saves is out before the last day, so make Blue's gold on day 3
+    // missing in the remembered game, as for a player out of the game: a dash, no picture.
+    await page.evaluate(() => {
+        const key = "h3thievesguild.lastGame.v1";
+        const game = JSON.parse(localStorage.getItem(key)!);
+        game.dataset.players.find((p: { id: string }) => p.id === "blue").values.gold[2] = null;
+        localStorage.setItem(key, JSON.stringify(game));
+    });
+    await page.reload();
+    await expect(page.getByTestId("table-gold").locator("tbody tr").nth(2).locator("td").nth(1)).toHaveText("—");
+    const chart = page.getByTestId("chart-gold");
+    const box = (await chart.boundingBox())!;
+    await chart.hover({ position: { x: box.width * 0.85, y: box.height / 2 } });
+    await expect(chart.getByText("Day 3: Month 1, Week 1, Day 3")).toBeVisible();
+    await expect(chart.locator("img.tooltip-icon")).toHaveCount(7);
+    // The rows are evenly spaced, so they do not shift as the pointer moves from day to day.
+    const tops = await chart
+        .locator(".tooltip-grid > span:nth-child(3n + 1)")
+        .evaluateAll((names) => names.map((n) => n.getBoundingClientRect().top));
+    expect(tops).toHaveLength(8);
+    const gaps = tops.slice(1).map((top, i) => Math.round(top - tops[i]!));
+    expect(gaps).toEqual(Array(7).fill(32 + 2));
+});
+
 test("the Resources chart sums the ticked resources", async ({ page }) => {
     await choose(page, RESOURCES);
     await page.getByTestId("category-select").selectOption("Economy");

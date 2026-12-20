@@ -157,6 +157,10 @@ export function tooltipHtml(
     const breakdown = isResources && anyValue ? RESOURCE_IDS.filter((id) => resources.includes(id)) : [];
     const statPicture = statId === "gold" ? resourceIcon("gold") : null;
     const labelled = statPicture !== null || players.some((p) => playerLabel(p, statId, dayIndex) !== null);
+    // With pictures, every row takes a picture's height, so the rows do not shift from day to day
+    // as players without a picture (out of the game, say) come and go.
+    const pictured = breakdown.length > 0 || statPicture !== null || players.some((p) => playerIcon(p, statId, dayIndex) !== null);
+    const pictures = pictured ? " tooltip-pictures" : "";
     const rows = players.map((p, i) => {
         const raw = playerValues(dataset, p, statId)[dayIndex];
         const value = formatValue(raw, unitOf(dataset, statId));
@@ -197,10 +201,10 @@ export function tooltipHtml(
     if (isResources) {
         // A repeat of 0 is not valid CSS, so no resources means no resource columns at all.
         const columns = breakdown.length > 0 ? `auto auto repeat(${breakdown.length}, 32px auto)` : "auto auto";
-        return `${header}<div class="tooltip-grid tooltip-resources" style="grid-template-columns: ${columns}">${rows.join("")}</div>`;
+        return `${header}<div class="tooltip-grid tooltip-resources${pictures}" style="grid-template-columns: ${columns}">${rows.join("")}</div>`;
     }
     return labelled
-        ? `${header}<div class="tooltip-grid">${rows.join("")}</div>`
+        ? `${header}<div class="tooltip-grid${pictures}">${rows.join("")}</div>`
         : [header, ...rows].join("<br>");
 }
 

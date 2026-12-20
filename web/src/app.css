@@ -126,6 +126,11 @@ a:focus-visible {
     object-fit: contain;
 }
 
+/* A tooltip with pictures: every row is a picture's height, also a row without one. */
+.tooltip-pictures {
+    grid-auto-rows: 32px;
+}
+
 /* The Resources tooltip: one line per player, the total, then a picture and a count per resource. */
 .tooltip-resources {
     column-gap: 6px;
