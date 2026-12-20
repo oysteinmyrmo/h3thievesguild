@@ -228,6 +228,33 @@ pub(crate) fn read_all(data: &[u8], pos: usize, heroes: usize, towns: usize) -> 
     Some(players)
 }
 
+/// The main hero: the one with the most experience. Of heroes with the same experience, the one
+/// with the higher army strength, then the first listed. `None` if there are no heroes.
+#[must_use]
+pub fn main_hero(heroes: &[Hero]) -> Option<&Hero> {
+    first_with_highest(heroes, |hero| (hero.experience, hero.army_strength()))
+}
+
+/// The strongest hero: the one with the highest army strength. Of heroes with the same army
+/// strength, the first listed. `None` if there are no heroes.
+#[must_use]
+pub fn strongest_hero(heroes: &[Hero]) -> Option<&Hero> {
+    first_with_highest(heroes, Hero::army_strength)
+}
+
+/// The first hero with the highest key. A later hero replaces the best only with a strictly
+/// higher key, so ties go to the first listed.
+fn first_with_highest<K: Ord>(heroes: &[Hero], key: impl Fn(&Hero) -> K) -> Option<&Hero> {
+    let mut best: Option<(&Hero, K)> = None;
+    for hero in heroes {
+        let k = key(hero);
+        if best.as_ref().is_none_or(|(_, best_key)| k > *best_key) {
+            best = Some((hero, k));
+        }
+    }
+    best.map(|(hero, _)| hero)
+}
+
 /// A player with its resources, heroes and towns gathered from a save.
 #[derive(Clone, Debug)]
 pub struct Player {
@@ -262,6 +289,18 @@ impl Player {
     #[must_use]
     pub fn alive(&self) -> bool {
         !self.heroes.is_empty() || !self.towns.is_empty()
+    }
+
+    /// The main hero, by [`main_hero`]: most experience, then army strength, then first listed.
+    #[must_use]
+    pub fn main_hero(&self) -> Option<&Hero> {
+        main_hero(&self.heroes)
+    }
+
+    /// The strongest hero, by [`strongest_hero`]: highest army strength, then first listed.
+    #[must_use]
+    pub fn strongest_hero(&self) -> Option<&Hero> {
+        strongest_hero(&self.heroes)
     }
 
     /// Sum of the army strength of all heroes and town garrisons.
@@ -345,4 +384,67 @@ pub fn players(save: &SaveFile) -> [Player; MAX_PLAYERS] {
         }
     }
     players
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An owned hero on the map with `angels` angels in the first slot.
+    fn hero(experience: u32, angels: u32) -> Hero {
+        let mut creatures = [Creature::EMPTY; crate::creatures::MAX_STACKS];
+        let mut creature_count = [0; crate::creatures::MAX_STACKS];
+        creatures[0] = Creature::ANGEL;
+        creature_count[0] = angels;
+        Hero {
+            experience,
+            creatures,
+            creature_count,
+            player: 0,
+            on_map: 1,
+            ..Hero::default()
+        }
+    }
+
+    #[test]
+    fn most_experience_wins_over_a_larger_army() {
+        let heroes = [hero(1000, 10), hero(2000, 1)];
+        assert_eq!(main_hero(&heroes), Some(&heroes[1]));
+        assert_eq!(strongest_hero(&heroes), Some(&heroes[0]));
+    }
+
+    #[test]
+    fn an_experience_tie_goes_to_the_larger_army_then_the_first_listed() {
+        let heroes = [hero(1000, 1), hero(1000, 5), hero(1000, 5)];
+        assert!(std::ptr::eq(main_hero(&heroes).unwrap(), &raw const heroes[1]));
+    }
+
+    #[test]
+    fn an_army_tie_goes_to_the_first_listed() {
+        let heroes = [hero(10, 3), hero(20, 3)];
+        assert!(std::ptr::eq(strongest_hero(&heroes).unwrap(), &raw const heroes[0]));
+    }
+
+    #[test]
+    fn a_garrison_hero_counts_unscaled() {
+        // on_map 0 and owned: in a garrison. Attack 10 would scale it on the map, and then it
+        // would be stronger than the hero on the map; unscaled, the two tie.
+        let garrison = Hero {
+            on_map: 0,
+            attack: 10,
+            ..hero(5, 2)
+        };
+        let on_map = Hero {
+            attack: 0,
+            ..hero(1, 2)
+        };
+        assert_eq!(strongest_hero(&[on_map.clone(), garrison.clone()]), Some(&on_map));
+        assert_eq!(main_hero(&[on_map, garrison.clone()]), Some(&garrison));
+    }
+
+    #[test]
+    fn no_heroes_gives_none() {
+        assert_eq!(main_hero(&[]), None);
+        assert_eq!(strongest_hero(&[]), None);
+    }
 }

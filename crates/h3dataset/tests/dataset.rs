@@ -52,11 +52,12 @@ fn some(values: &[u32]) -> Vec<Option<f64>> {
 }
 
 /// Labels for the statistics that have them, and only on days with a value: none on a missing
-/// day or the day the player is eliminated (`out`, a day index). A picture with every label.
+/// day or the day the player is eliminated (`out`, a day index). A picture with every best
+/// creature, and none with a hero's name.
 fn check_labels(p: &PlayerSeries, days: usize, out: Option<usize>) {
     assert_eq!(
         p.labels.keys().map(String::as_str).collect::<Vec<_>>(),
-        ["bestCreature"]
+        ["bestCreature", "mainHeroArmyValue", "strongestHeroArmyValue"]
     );
     for (stat, row) in &p.labels {
         assert_eq!(row.len(), days);
@@ -70,11 +71,15 @@ fn check_labels(p: &PlayerSeries, days: usize, out: Option<usize>) {
     assert_eq!(p.icons.keys().collect::<Vec<_>>(), p.labels.keys().collect::<Vec<_>>());
     for (stat, row) in &p.icons {
         assert_eq!(row.len(), days);
-        assert!(
-            row.iter().zip(&p.labels[stat]).all(|(i, l)| i.is_some() == l.is_some()),
-            "{} {stat}",
-            p.id
-        );
+        if stat == "bestCreature" {
+            assert!(
+                row.iter().zip(&p.labels[stat]).all(|(i, l)| i.is_some() == l.is_some()),
+                "{} {stat}",
+                p.id
+            );
+        } else {
+            assert!(row.iter().all(Option::is_none), "{} {stat}", p.id);
+        }
     }
 }
 
@@ -326,6 +331,175 @@ fn kingdom_army_strength_by_day() {
 }
 
 #[test]
+fn strongest_hero_army_strength_names_the_hero() {
+    let files = [
+        "[hotseat] 111.GM3",
+        "[hotseat] 112.GM3",
+        "[hotseat] 113.GM3",
+        "[hotseat] 114.GM3",
+        "[hotseat] 115.GM3",
+    ];
+    let dataset = dataset_from("kingdom_army_strength", &files).unwrap();
+    check_shape(&dataset);
+    // From info.txt. Day 5: Rion in the garrison with 1 angel and 14 halberdiers, unscaled.
+    assert_eq!(
+        values(&dataset, "green", "strongestHeroArmyValue"),
+        some(&[5019, 5142, 5142, 5142, 6629])
+    );
+    assert_eq!(
+        labels(&dataset, "green", "strongestHeroArmyValue"),
+        named(&[Some("Rion"); 5])
+    );
+    // One hero each, so the main hero is the same hero.
+    assert_eq!(
+        values(&dataset, "green", "mainHeroArmyValue"),
+        values(&dataset, "green", "strongestHeroArmyValue")
+    );
+    assert_eq!(
+        values(&dataset, "purple", "mainHeroArmyValue"),
+        some(&[5019, 5019, 5269, 5269, 6629])
+    );
+    assert_eq!(
+        labels(&dataset, "purple", "mainHeroArmyValue"),
+        named(&[Some("Ingham"); 5])
+    );
+}
+
+#[test]
+fn the_hero_army_charts_follow_best_creature_with_descriptions() {
+    let dataset = dataset_from("kingdom_army_strength", &["[hotseat] 111.GM3"]).unwrap();
+    let ids: Vec<&str> = dataset.player_stats.iter().map(|s| s.id).collect();
+    let at = ids.iter().position(|&id| id == "bestCreature").unwrap();
+    assert_eq!(ids[at + 1..at + 3], ["strongestHeroArmyValue", "mainHeroArmyValue"]);
+    let stat = |id| dataset.player_stats.iter().find(|s| s.id == id).unwrap();
+    assert_eq!(
+        (
+            stat("strongestHeroArmyValue").name,
+            stat("strongestHeroArmyValue").group
+        ),
+        ("Strongest hero army strength", "Army")
+    );
+    assert_eq!(
+        (stat("mainHeroArmyValue").name, stat("mainHeroArmyValue").group),
+        ("Main hero army strength", "Army")
+    );
+    assert_eq!(
+        stat("strongestHeroArmyValue").description,
+        Some("Each player's highest hero army strength.")
+    );
+    assert_eq!(
+        stat("mainHeroArmyValue").description,
+        Some("Army strength of each player's most experienced hero.")
+    );
+    assert!(
+        dataset
+            .player_stats
+            .iter()
+            .filter(|s| !s.id.contains("HeroArmy"))
+            .all(|s| s.description.is_none())
+    );
+    assert!(dataset.hero_stats.iter().all(|s| s.description.is_none()));
+}
+
+/// Every save of `long_game`, days 1 to 63.
+fn long_game() -> Dataset {
+    let mut names: Vec<String> = std::fs::read_dir(test_data("long_game"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|n| n.contains(".GM"))
+        .collect();
+    names.sort();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    dataset_from("long_game", &names).unwrap()
+}
+
+#[test]
+fn main_hero_stays_while_strongest_follows_the_creatures() {
+    let dataset = long_game();
+    check_shape(&dataset);
+    assert_eq!(dataset.days.len(), 63);
+    let on = |player: &str, stat: &str, day: usize| {
+        let i = day - 1;
+        (
+            values(&dataset, player, stat)[i],
+            labels(&dataset, player, stat)[i].clone(),
+        )
+    };
+    let hero = |value: u32, name: &str| (Some(f64::from(value)), Some(name.to_string()));
+    // Day 6: Rosic, Green's most experienced hero, has the army. On day 7 he gives it to Tiva:
+    // Strongest hero army strength follows the creatures, Main hero army strength stays with
+    // Rosic and drops.
+    assert_eq!(on("green", "strongestHeroArmyValue", 6), hero(8051, "Rosic"));
+    assert_eq!(on("green", "mainHeroArmyValue", 6), hero(8051, "Rosic"));
+    assert_eq!(on("green", "strongestHeroArmyValue", 7), hero(7570, "Tiva"));
+    assert_eq!(on("green", "mainHeroArmyValue", 7), hero(281, "Rosic"));
+    // The main hero of each player on days 1, 30 and 63. Tan is out of the game from day 25.
+    // On day 63 only Orange and Green are in the game, and Green has no heroes.
+    let main_hero = |player: &str, day: usize| on(player, "mainHeroArmyValue", day).1;
+    let mains = |day| ["red", "blue", "tan", "green", "orange", "purple", "teal"].map(|player| main_hero(player, day));
+    assert_eq!(
+        mains(1),
+        named(&[
+            Some("Cuthbert"),
+            Some("Cassiopeia"),
+            Some("Ayden"),
+            Some("Rosic"),
+            Some("Arlach"),
+            Some("Giselle"),
+            Some("Krellion")
+        ])
+        .as_slice()
+    );
+    assert_eq!(
+        mains(30),
+        named(&[
+            Some("Cuthbert"),
+            Some("Cassiopeia"),
+            None,
+            Some("Rosic"),
+            Some("Arlach"),
+            Some("Uland"),
+            Some("Jabarkas")
+        ])
+        .as_slice()
+    );
+    assert_eq!(
+        mains(63),
+        named(&[None, None, None, None, Some("Arlach"), None, None]).as_slice()
+    );
+    // Green still has a town on days 62 and 63, but no heroes: 0, and no hero named.
+    for day in [62, 63] {
+        for stat in ["mainHeroArmyValue", "strongestHeroArmyValue"] {
+            assert_eq!(on("green", stat, day), (Some(0.0), None), "{stat} on day {day}");
+        }
+    }
+}
+
+#[test]
+fn a_hero_freed_from_a_prison_counts_from_the_day_the_player_owns_him() {
+    let dataset = dataset_from("prison", &["[hotseat] 111.GM2", "[hotseat] 112.GM2"]).unwrap();
+    check_shape(&dataset);
+    // Day 1: Sandro is in the prison, owned by no one, so Spint is Red's only hero. Day 2: Spint
+    // has freed him. Sandro has more experience (66 to Spint's 56), so he is the main hero at
+    // once, while Spint's army is still the strongest.
+    assert_eq!(
+        labels(&dataset, "red", "mainHeroArmyValue"),
+        named(&[Some("Spint"), Some("Sandro")])
+    );
+    assert_eq!(values(&dataset, "red", "mainHeroArmyValue"), some(&[4162, 3307]));
+    assert_eq!(
+        labels(&dataset, "red", "strongestHeroArmyValue"),
+        named(&[Some("Spint"), Some("Spint")])
+    );
+    assert_eq!(values(&dataset, "red", "strongestHeroArmyValue"), some(&[4162, 4162]));
+    // Blue never has Sandro.
+    assert_eq!(
+        labels(&dataset, "blue", "mainHeroArmyValue"),
+        named(&[Some("Solmyr"), Some("Solmyr")])
+    );
+}
+
+#[test]
 fn heroes_in_a_garrison_count_but_are_not_on_the_map() {
     let files = [
         "[hotseat] 111.GM3",
@@ -562,8 +736,12 @@ fn json_has_the_shape_the_frontend_expects() {
         keys(&json["days"][0]),
         set(&["day", "month", "week", "dayOfWeek", "label", "file"])
     );
-    assert_eq!(keys(&json["playerStats"][0]), set(&["id", "name", "group", "unit"]));
+    assert_eq!(
+        keys(&json["playerStats"][0]),
+        set(&["id", "name", "group", "unit", "description"])
+    );
     assert_eq!(json["playerStats"][0]["unit"], "count");
+    assert_eq!(json["playerStats"][0]["description"], Value::Null);
     let explored = json["playerStats"]
         .as_array()
         .unwrap()
@@ -597,8 +775,8 @@ fn json_has_the_shape_the_frontend_expects() {
     // A name on the day Blue has a best creature (as read from the save; info.txt does not list
     // the armies), null the day Blue is out of the game.
     assert_eq!(blue["values"]["bestCreature"], json!([356.0, 0.0]));
-    assert_eq!(blue["labels"], json!({"bestCreature": ["Air Elemental", null]}));
-    assert_eq!(blue["icons"], json!({"bestCreature": ["creatures/AirElemental", null]}));
+    assert_eq!(blue["labels"]["bestCreature"], json!(["Air Elemental", null]));
+    assert_eq!(blue["icons"]["bestCreature"], json!(["creatures/AirElemental", null]));
     let red = json["players"]
         .as_array()
         .unwrap()

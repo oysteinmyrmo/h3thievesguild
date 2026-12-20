@@ -22,6 +22,8 @@ const CATEGORY: Record<string, string> = {
     ...Object.fromEntries(["gold", "wood", "ore", "mercury", "sulfur", "crystal", "gems"].map((id) => [id, "Economy"])),
     armyStrength: "Army",
     bestCreature: "Army",
+    strongestHeroArmyValue: "Army",
+    mainHeroArmyValue: "Army",
     mapExplored: "Map",
     ...Object.fromEntries(
         ["heroes", "heroesOnMap", "totalHeroLevels", "highestHeroLevel", "totalExperience", "towns"].map((id) => [id, "Kingdom"]),
@@ -87,7 +89,9 @@ test("the dropdowns choose the category and the chart, and Back returns to the o
         "Heroes", "Heroes on the map", "Total hero levels", "Highest hero level", "Total experience", "Towns",
     ]);
     await category.selectOption("Army");
-    await expect(chart.locator("option")).toHaveText(["Kingdom army strength", "Best creature"]);
+    await expect(chart.locator("option")).toHaveText([
+        "Kingdom army strength", "Best creature", "Strongest hero army strength", "Main hero army strength",
+    ]);
     await expect(page.getByTestId("table-armyStrength")).toHaveCount(1);
     await page.goBack();
     await expect(page).toHaveURL(/#\/saves\/heroes$/);
@@ -267,12 +271,19 @@ test("the arrows step to the previous and next chart, across categories and wrap
     await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("table-bestCreature")).toHaveCount(1);
     await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("table-strongestHeroArmyValue")).toHaveCount(1);
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("table-mainHeroArmyValue")).toHaveCount(1);
+    // From the last Army chart into the next category, and back.
+    await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("table-heroes")).toHaveCount(1);
     await expect(page).toHaveURL(/#\/saves\/heroes$/);
+    await expect(page.getByTestId("category-select")).toHaveValue("Kingdom");
     await page.keyboard.press("ArrowLeft");
-    await expect(page.getByTestId("table-bestCreature")).toHaveCount(1);
+    await expect(page.getByTestId("table-mainHeroArmyValue")).toHaveCount(1);
+    await expect(page.getByTestId("category-select")).toHaveValue("Army");
     await page.keyboard.press("ArrowLeft");
-    await expect(page.getByTestId("table-armyStrength")).toHaveCount(1);
+    await expect(page.getByTestId("table-strongestHeroArmyValue")).toHaveCount(1);
     // Arrow keys in a dropdown are for the dropdown. (Map has one chart, so the chart dropdown
     // has nowhere to go; some browsers change a dropdown's value with the arrow keys.)
     await showChart(page, "mapExplored");
@@ -347,10 +358,10 @@ test("all charts download as PNG images in one ZIP file", async ({ page }) => {
     // Read the central directory: one PNG image per chart.
     const end = zip.length - 22;
     expect(zip.readUInt32LE(end)).toBe(0x06054b50);
-    expect(zip.readUInt16LE(end + 10)).toBe(16);
+    expect(zip.readUInt16LE(end + 10)).toBe(18);
     let pos = zip.readUInt32LE(end + 16);
     const names: string[] = [];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 18; i++) {
         const nameLength = zip.readUInt16LE(pos + 28);
         const local = zip.readUInt32LE(pos + 42);
         names.push(zip.subarray(pos + 46, pos + 46 + nameLength).toString("utf8"));
@@ -361,7 +372,8 @@ test("all charts download as PNG images in one ZIP file", async ({ page }) => {
     expect(names).toContain("SaveGameTester_Resources - Gold.png");
     expect(names).toContain("SaveGameTester_Resources - Kingdom army strength.png");
     expect(names).toContain("SaveGameTester_Resources - Best creature.png");
-    expect(new Set(names).size).toBe(16);
+    expect(names).toContain("SaveGameTester_Resources - Main hero army strength.png");
+    expect(new Set(names).size).toBe(18);
     await expect(page.getByTestId("download-all")).toBeEnabled();
 });
 
@@ -447,7 +459,12 @@ test("the Army category shows each player's best creature, named", async ({ page
     // test_data/creatures: each player has a town's creatures; Pink also has Azure Dragons.
     await choose(page, [save("creatures", "[hotseat] 111.GM8"), save("creatures", "[hotseat] 112.GM8")]);
     await page.getByTestId("category-select").selectOption("Army");
-    await expect(page.getByTestId("chart-select").locator("option")).toHaveText(["Kingdom army strength", "Best creature"]);
+    await expect(page.getByTestId("chart-select").locator("option")).toHaveText([
+        "Kingdom army strength",
+        "Best creature",
+        "Strongest hero army strength",
+        "Main hero army strength",
+    ]);
     await showChart(page, "bestCreature");
     await expect(page.getByRole("heading", { name: "Best creature", level: 2 })).toBeVisible();
     const cells = page.getByTestId("table-bestCreature").locator("tbody tr").nth(0).locator("td");
@@ -480,4 +497,51 @@ test("the Army category shows each player's best creature, named", async ({ page
     await expect
         .poll(() => pictures.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).naturalWidth)))
         .toEqual(Array(8).fill(32));
+});
+
+test("the Army category shows each player's strongest and main hero army strength, with the hero named", async ({ page }) => {
+    // test_data/kingdom_army_strength: Green, Orange and Purple have one hero each; see info.txt.
+    const files = ["111", "112", "113", "114", "115"].map((n) => save("kingdom_army_strength", `[hotseat] ${n}.GM3`));
+    await choose(page, files);
+    await showChart(page, "mainHeroArmyValue");
+    await expect(page.getByRole("heading", { name: "Main hero army strength", level: 2 })).toBeVisible();
+    await expect(page.getByTestId("chart-description")).toHaveText("Army strength of each player's most experienced hero.");
+    // Green is the first player in the table.
+    const main = page.getByTestId("table-mainHeroArmyValue").locator("tbody tr");
+    await expect(main.nth(0).locator("td").nth(0)).toHaveText("5,019 (Rion)");
+    // The tooltip names the hero.
+    const chart = page.getByTestId("chart-mainHeroArmyValue");
+    await chart.hover();
+    await expect(chart.getByText("Rion", { exact: true })).toBeVisible();
+    // On day 5 Rion is in the garrison: 1 angel and 14 halberdiers, unscaled.
+    await showChart(page, "strongestHeroArmyValue");
+    await expect(page.getByTestId("chart-description")).toHaveText("Each player's highest hero army strength.");
+    const strongest = page.getByTestId("table-strongestHeroArmyValue").locator("tbody tr");
+    await expect(strongest.nth(4).locator("td").nth(0)).toHaveText("6,629 (Rion)");
+    // Charts without a description show none.
+    await showChart(page, "armyStrength");
+    await expect(page.getByTestId("chart-description")).toHaveCount(0);
+});
+
+test("a game remembered before chart descriptions shows its charts without one", async ({ page }) => {
+    const files = ["111", "112", "113", "114", "115"].map((n) => save("kingdom_army_strength", `[hotseat] ${n}.GM3`));
+    await choose(page, files);
+    await showChart(page, "mainHeroArmyValue");
+    await expect(page.getByTestId("chart-description")).toHaveCount(1);
+    // Remove the field from the remembered game, as a game stored before this feature has none.
+    const stripped = await page.evaluate(() => {
+        const key = "h3thievesguild.lastGame.v1";
+        const game = JSON.parse(localStorage.getItem(key)!);
+        for (const stat of [...game.dataset.playerStats, ...game.dataset.heroStats]) {
+            delete stat.description;
+        }
+        localStorage.setItem(key, JSON.stringify(game));
+        return game.dataset.playerStats.some((s: object) => "description" in s);
+    });
+    expect(stripped).toBe(false);
+    await page.reload();
+    await expect(page.getByTestId("table-mainHeroArmyValue")).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: "Main hero army strength", level: 2 })).toBeVisible();
+    await expect(page.getByTestId("table-mainHeroArmyValue").locator("tbody tr").nth(0).locator("td").nth(0)).toHaveText("5,019 (Rion)");
+    await expect(page.getByTestId("chart-description")).toHaveCount(0);
 });

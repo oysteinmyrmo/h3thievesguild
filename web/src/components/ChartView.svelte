@@ -97,6 +97,10 @@
     <section class="view" aria-label={at.current.name}>
         <div class="main">
             <h2>{at.current.name}</h2>
+            <!-- Games remembered before descriptions have none, which reads like null. -->
+            {#if at.current.description}
+                <p class="description" data-testid="chart-description">{at.current.description}</p>
+            {/if}
             <div class="chart">
                 <StatChart
                     {dataset}
@@ -203,6 +207,13 @@
     h2 {
         margin: 0;
         font-size: 18px;
+    }
+
+    .description {
+        margin: 2px 0 0;
+        color: var(--text-muted);
+        font-size: 13px;
+        overflow-wrap: anywhere;
     }
 
     .chart {

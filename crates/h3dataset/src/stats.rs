@@ -22,6 +22,8 @@ pub struct StatInfo {
     pub group: &'static str,
     /// What the values count.
     pub unit: Unit,
+    /// One line saying what the chart shows, under its title. `None` for most statistics.
+    pub description: Option<&'static str>,
 }
 
 /// What a statistic's values count.
@@ -63,6 +65,19 @@ fn best_creature(player: &Player, _: &SaveFile) -> Option<Label> {
     })
 }
 
+/// A hero's name, with no picture: there are no hero portraits yet.
+fn hero_name(hero: Option<&Hero>) -> Option<Label> {
+    hero.map(|hero| Label {
+        text: hero.name(),
+        icon: None,
+    })
+}
+
+/// Army strength of a hero, or 0 for no hero.
+fn hero_army(hero: Option<&Hero>) -> f64 {
+    hero.map_or(0.0, |hero| big(hero.army_strength()))
+}
+
 /// A hero statistic and how to read it.
 pub(crate) struct HeroStat {
     pub info: StatInfo,
@@ -75,6 +90,17 @@ const fn info(id: &'static str, name: &'static str, group: &'static str) -> Stat
         name,
         group,
         unit: Unit::Count,
+        description: None,
+    }
+}
+
+const fn described(id: &'static str, name: &'static str, group: &'static str, description: &'static str) -> StatInfo {
+    StatInfo {
+        id,
+        name,
+        group,
+        unit: Unit::Count,
+        description: Some(description),
     }
 }
 
@@ -84,6 +110,7 @@ const fn percent(id: &'static str, name: &'static str, group: &'static str) -> S
         name,
         group,
         unit: Unit::Percent,
+        description: None,
     }
 }
 
@@ -168,6 +195,26 @@ pub(crate) const PLAYER_STATS: &[PlayerStat] = &[
         info: info("bestCreature", "Best creature", "Army"),
         read: |p, _| f64::from(p.best_creature_ai_value()),
         label: Some(best_creature),
+    },
+    PlayerStat {
+        info: described(
+            "strongestHeroArmyValue",
+            "Strongest hero army strength",
+            "Army",
+            "Each player's highest hero army strength.",
+        ),
+        read: |p, _| hero_army(p.strongest_hero()),
+        label: Some(|p, _| hero_name(p.strongest_hero())),
+    },
+    PlayerStat {
+        info: described(
+            "mainHeroArmyValue",
+            "Main hero army strength",
+            "Army",
+            "Army strength of each player's most experienced hero.",
+        ),
+        read: |p, _| hero_army(p.main_hero()),
+        label: Some(|p, _| hero_name(p.main_hero())),
     },
     PlayerStat {
         info: info("heroes", "Heroes", "Kingdom"),

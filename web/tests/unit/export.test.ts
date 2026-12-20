@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { fileName, printable } from "../../src/lib/export";
+import { chartTitle, fileName, printable } from "../../src/lib/export";
 import { crc32, zipStore } from "../../src/lib/zip";
+import type { StatInfo } from "../../src/lib/wasm/pkg/h3wasm";
+import { RESOURCES, dataset } from "./saves";
 
 /** The entries of a ZIP file, read back through its central directory. */
 function readZip(zip: Uint8Array): { name: string; data: Uint8Array; crc: number; flags: number }[] {
@@ -69,5 +71,30 @@ describe("file names", () => {
         expect(fileName("\u0001\u0002", "png")).toBe("chart.png");
         expect(fileName("x".repeat(300), "png")).toBe(`${"x".repeat(120)}.png`);
         expect(fileName("2025.11.13 12;13 Øystein", "png")).toBe("2025.11.13 12;13 Øystein.png");
+    });
+});
+
+describe("chart title", () => {
+    const game = dataset(RESOURCES);
+    const stat = (id: string) => game.playerStats.find((s) => s.id === id)!;
+
+    it("puts the description under the map name", () => {
+        expect(chartTitle(game, stat("mainHeroArmyValue"), "lines")).toEqual({
+            text: "Main hero army strength",
+            subtext: "SaveGameTester_Resources\nArmy strength of each player's most experienced hero.",
+        });
+    });
+
+    it("has only the map name for a chart without a description", () => {
+        expect(chartTitle(game, stat("gold"), "lines")).toEqual({ text: "Gold", subtext: "SaveGameTester_Resources" });
+    });
+
+    it("has only the map name for a game remembered before descriptions", () => {
+        const remembered = { ...stat("gold"), description: undefined } as unknown as StatInfo;
+        expect(chartTitle(game, remembered, "lines").subtext).toBe("SaveGameTester_Resources");
+    });
+
+    it("names the share of the total in the stacked view", () => {
+        expect(chartTitle(game, stat("mainHeroArmyValue"), "share").text).toBe("Main hero army strength, share of the total");
     });
 });

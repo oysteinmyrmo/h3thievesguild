@@ -5,6 +5,7 @@
 
 import { statChartOption, type ChartSettings } from "./chart";
 import { echarts } from "./echarts";
+import type { ChartType } from "./options";
 import { zipStore } from "./zip";
 import type { Dataset, StatInfo } from "./wasm/pkg/h3wasm";
 
@@ -32,13 +33,22 @@ export function chartFileName(dataset: Dataset, stat: StatInfo): string {
     return fileName(`${printable(dataset.map.name)} - ${stat.name}`, "png");
 }
 
+/**
+ * The image's title: the statistic's name, and under it the map name, then the chart's
+ * description if it has one. Games remembered before descriptions have no `description` field.
+ */
+export function chartTitle(dataset: Dataset, stat: StatInfo, chartType: ChartType): { text: string; subtext: string } {
+    const text = chartType === "share" ? `${stat.name}, share of the total` : stat.name;
+    const map = printable(dataset.map.name);
+    return { text, subtext: stat.description ? `${map}\n${stat.description}` : map };
+}
+
 /** Draw one chart off screen and return it as a PNG image. */
 export async function chartPng(dataset: Dataset, stat: StatInfo, settings: Omit<ChartSettings, "compact" | "title">): Promise<Blob> {
     const element = document.createElement("div");
     const chart = echarts.init(element, null, { renderer: "canvas", width: EXPORT_WIDTH, height: EXPORT_HEIGHT });
     try {
-        const name = settings.chartType === "share" ? `${stat.name}, share of the total` : stat.name;
-        const title = { text: name, subtext: printable(dataset.map.name) };
+        const title = chartTitle(dataset, stat, settings.chartType);
         chart.setOption(statChartOption(dataset, stat.id, { ...settings, compact: false, title }));
         const url = chart.getDataURL({
             type: "png",

@@ -3,9 +3,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+    CHANGE_MARKED_STATS,
     ELIMINATED_SERIES,
     MISSING_SERIES,
     dayShares,
+    labelChanges,
     statChartOption,
     unitOf,
     playerIcon,
@@ -14,6 +16,7 @@ import {
     valueWithLabel,
     type ChartSettings,
 } from "../../src/lib/chart";
+import type { PlayerSeries } from "../../src/lib/wasm/pkg/h3wasm";
 import { CREATURES, MAP_VISIBILITY, RESOURCES, dataset } from "./saves";
 
 const theme = { text: "#111", muted: "#666", gridLine: "#ddd", missing: "rgba(0,0,0,0.1)", tooltipBackground: "#fff" };
@@ -158,6 +161,16 @@ describe("statChartOption", () => {
         expect(option.legend.top).toBeGreaterThan(0);
         expect((option.grid as { top: number }).top).toBeGreaterThan(statChartOption(many, "gold", detail).grid.top);
         expect(statChartOption(many, "gold", detail).title).toEqual({ show: false });
+    });
+
+    it("makes room for a description under the map name in an image's title", () => {
+        const one = statChartOption(full, "gold", { ...detail, title: { text: "Gold", subtext: "My map" } });
+        const two = statChartOption(full, "gold", { ...detail, title: { text: "Gold", subtext: "My map\nWhat it shows." } });
+        // Lines far enough apart to read, and the legend and plot move down by one such line.
+        const lineHeight = (two.title as { subtextStyle: { lineHeight: number } }).subtextStyle.lineHeight;
+        expect(lineHeight).toBeGreaterThanOrEqual(16);
+        expect(two.legend.top - one.legend.top).toBe(lineHeight);
+        expect((two.grid as { top: number }).top - (one.grid as { top: number }).top).toBe(lineHeight);
     });
 
     it("does not fade the other players when one is hovered, in either view", () => {
@@ -401,5 +414,57 @@ describe("labels", () => {
             const path = playerIcon({ ...creatures.players[0]!, icons: { bestCreature: [icon] } }, "bestCreature", 0)!;
             expect(existsSync(join(assets, path)), path).toBe(true);
         }
+    });
+});
+
+describe("main hero changes", () => {
+    const base = dataset(RESOURCES);
+    // Day 4 (index 3) has no save, and on day 7 (index 6) the player has no heroes.
+    const labels = [null, "Cuthbert", "Cuthbert", null, "Sanya", "Sanya", null, "Cuthbert"];
+    const values = [null, 10, 20, null, 30, 30, 0, 40];
+    const player: PlayerSeries = {
+        ...base.players[0]!,
+        eliminatedDay: null,
+        values: { mainHeroArmyValue: values, gold: values },
+        labels: { mainHeroArmyValue: labels },
+        icons: { mainHeroArmyValue: labels.map(() => null) },
+    };
+    const steady: PlayerSeries = { ...player, labels: { mainHeroArmyValue: ["Sanya", "Sanya", null, null, "Sanya", null, "Sanya", "Sanya"] } };
+    const days = labels.map((_, i) => ({ ...base.days[0]!, day: i + 1, label: `1-1-${i + 1}`, file: i === 3 ? null : `${i + 1}.GM3` }));
+    const game = { ...base, days, players: [player] };
+    const data = (option: ReturnType<typeof statChartOption>) => (option.series as { id?: string; data: unknown[] }[]).find((s) => s.id === player.id)!.data;
+
+    it("marks each day the main hero differs from the last named hero", () => {
+        expect(labelChanges(player, "mainHeroArmyValue")).toEqual([4, 7]);
+    });
+
+    it("marks nothing for a player whose main hero never changes", () => {
+        expect(labelChanges(steady, "mainHeroArmyValue")).toEqual([]);
+    });
+
+    it("has no labels to compare in games remembered before labels", () => {
+        expect(labelChanges({ ...player, labels: undefined } as unknown as PlayerSeries, "mainHeroArmyValue")).toEqual([]);
+        expect(labelChanges(player, "gold")).toEqual([]);
+    });
+
+    it("is only for Main hero army strength", () => {
+        expect([...CHANGE_MARKED_STATS]).toEqual(["mainHeroArmyValue"]);
+    });
+
+    it("draws a diamond on each change in the lines view, and plain points elsewhere", () => {
+        const points = data(statChartOption(game, "mainHeroArmyValue", detail));
+        expect(points[4]).toMatchObject({ value: 30, symbol: "diamond" });
+        expect(points[7]).toMatchObject({ value: 40, symbol: "diamond" });
+        expect(points.filter((_, i) => i !== 4 && i !== 7)).toEqual([null, 10, 20, null, 30, 0]);
+        // Larger than the plain points, in the overview grid too.
+        const small = data(statChartOption(game, "mainHeroArmyValue", compact));
+        expect((small[4] as { symbolSize: number }).symbolSize).toBeGreaterThan(3);
+        expect((points[4] as { symbolSize: number }).symbolSize).toBeGreaterThan(6);
+    });
+
+    it("draws no marks in the stacked view or for other statistics", () => {
+        const isObject = (v: unknown) => typeof v === "object" && v !== null;
+        expect(data(statChartOption(game, "mainHeroArmyValue", share)).some(isObject)).toBe(false);
+        expect(data(statChartOption(game, "gold", detail)).some(isObject)).toBe(false);
     });
 });

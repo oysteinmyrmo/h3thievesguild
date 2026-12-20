@@ -22,6 +22,9 @@ export interface ChartSettings {
     title?: { text: string; subtext: string };
 }
 
+/** Pixels from one line of an image's subtitle to the next: the map name, then the description. */
+const SUBTEXT_LINE_HEIGHT = 18;
+
 /** Name of the series that shades days without a save. Not a player. */
 export const MISSING_SERIES = "No save";
 
@@ -53,6 +56,32 @@ export function playerIcon(player: PlayerSeries, statId: string, dayIndex: numbe
     const icon = player.icons?.[statId]?.[dayIndex];
     // Names like "creatures/BlackDragon" only: the data set may come from the browser's storage.
     return icon && /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/.test(icon) ? `assets/${icon}.png` : null;
+}
+
+/** Statistics whose line is marked on each day its label changes: the main hero's. */
+export const CHANGE_MARKED_STATS: ReadonlySet<string> = new Set(["mainHeroArmyValue"]);
+
+/**
+ * The day indexes on which a player's label differs from the last earlier label, such as each
+ * day the main hero is another hero. Days without a label (no save, or no heroes) are skipped,
+ * so the first label after them is compared with the one before them. The first label is never
+ * a change. Two heroes with the same name look like one: the spec accepts that.
+ */
+export function labelChanges(player: PlayerSeries, statId: string): number[] {
+    const days = player.labels?.[statId]?.length ?? 0;
+    const changes: number[] = [];
+    let last: string | null = null;
+    for (let i = 0; i < days; i++) {
+        const label = playerLabel(player, statId, i);
+        if (label === null) {
+            continue;
+        }
+        if (last !== null && label !== last) {
+            changes.push(i);
+        }
+        last = label;
+    }
+    return changes;
 }
 
 /** A value with its label, if any: "8,776 (Archangel)". */
@@ -236,13 +265,28 @@ export function statChartOption(dataset: Dataset, statId: string, settings: Char
     const players = visiblePlayers(dataset, settings.hidden);
     const share = settings.chartType === "share";
     const shares = share ? playerShares(dataset, players, statId) : undefined;
+    const marked = !share && CHANGE_MARKED_STATS.has(statId);
+    /** A player's points, with a diamond on each day the label changes when the chart marks them. */
+    const points = (player: PlayerSeries): (number | null | object)[] => {
+        const values = playerValues(dataset, player, statId);
+        if (!marked) {
+            return values;
+        }
+        const changes = new Set(labelChanges(player, statId));
+        // Outlined in the text colour, so the mark stands out on the line in both themes.
+        return values.map((value, i) =>
+            changes.has(i) && value !== null
+                ? { value, symbol: "diamond", symbolSize: compact ? 7 : 13, itemStyle: { borderColor: theme.text, borderWidth: compact ? 1 : 1.5 } }
+                : value,
+        );
+    };
     // Series are named by colour ID, which is unique; the legend shows the player's name. Two
     // players may be given the same name.
     const series: object[] = players.map((player) => ({
         id: player.id,
         name: player.id,
         type: "line",
-        data: shares?.get(player.id) ?? playerValues(dataset, player, statId),
+        data: shares?.get(player.id) ?? points(player),
         connectNulls: false,
         color: player.color,
         ...(share
@@ -270,8 +314,10 @@ export function statChartOption(dataset: Dataset, statId: string, settings: Char
         series.push(missingDaysArea(dataset, settings));
     }
     const zoom = !compact && !title && dataset.days.length > 28;
-    // Room for the title above the legend.
-    const top = title ? 64 : 0;
+    // Room for the title above the legend: the name, then a line for each line of subtext (the
+    // map name and any description), and a small gap.
+    const subtextLines = title ? title.subtext.split("\n").length : 0;
+    const top = title ? 54 + SUBTEXT_LINE_HEIGHT * subtextLines : 0;
     return {
         animation: !compact && !title,
         textStyle: { color: theme.text },
@@ -281,7 +327,7 @@ export function statChartOption(dataset: Dataset, statId: string, settings: Char
                   subtext: title.subtext,
                   left: "center",
                   textStyle: { color: theme.text, fontSize: 20 },
-                  subtextStyle: { color: theme.muted },
+                  subtextStyle: { color: theme.muted, lineHeight: SUBTEXT_LINE_HEIGHT },
               }
             : { show: false },
         grid: compact
