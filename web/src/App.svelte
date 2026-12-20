@@ -12,7 +12,7 @@
     <Sidebar />
     <main>
         {#if router.route.page === "calculators"}
-            <CalculatorsPage />
+            <CalculatorsPage calculator={router.route.calculator} />
         {:else}
             <SavesPage stat={router.route.stat} />
         {/if}

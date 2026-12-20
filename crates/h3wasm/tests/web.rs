@@ -7,7 +7,7 @@
 
 #![cfg(target_arch = "wasm32")]
 
-use h3wasm::DatasetBuilder;
+use h3wasm::{DatasetBuilder, handicap};
 use js_sys::{Array, Error, Map, Object, Reflect};
 use serde_json::Value;
 use wasm_bindgen::{JsCast, JsValue};
@@ -174,4 +174,57 @@ fn missing_days_are_null_with_a_warning_to_show() {
     // A complete series has no warning.
     let js = builder(&[("d1", DAY_1), ("d2", DAY_2)]).finish().unwrap();
     assert!(get(&js, "missingDaysWarning").is_null());
+}
+
+/// A handicap input built as JavaScript would: `{ difficulty, handicaps: [...] }`.
+fn handicap_input(difficulty: &str, handicaps: &[u8]) -> JsValue {
+    let input = Object::new();
+    Reflect::set(&input, &"difficulty".into(), &difficulty.into()).unwrap();
+    let list: Array = handicaps.iter().map(|&h| JsValue::from(h)).collect();
+    Reflect::set(&input, &"handicaps".into(), &list).unwrap();
+    input.into()
+}
+
+#[wasm_bindgen_test]
+fn handicap_gives_plain_objects() {
+    let js = handicap(handicap_input("expert", &[6, 2, 10])).unwrap();
+    let players: Array = get(&js, "players").dyn_into().unwrap();
+    assert_eq!(players.length(), 3);
+    let red = players.get(0);
+    assert!(red.is_instance_of::<Object>() && !red.is_instance_of::<Map>());
+    assert_eq!(get(&get(&red, "resources"), "gold").as_f64(), Some(6999.0));
+    assert_eq!(get(&red, "marketplace").as_bool(), Some(true));
+    let transfers: Array = get(&js, "transfers").dyn_into().unwrap();
+    let first: Value = serde_wasm_bindgen::from_value(transfers.get(0)).unwrap();
+    assert_eq!(
+        normalize(first),
+        normalize(serde_json::json!({ "from": 0, "to": 1, "amounts": { "gold": 1, "normal": 1, "magic": 1 } }))
+    );
+}
+
+#[wasm_bindgen_test]
+fn handicap_throws_an_error_for_one_player() {
+    let error: Error = handicap(handicap_input("expert", &[0]))
+        .unwrap_err()
+        .dyn_into()
+        .expect("an Error");
+    assert_eq!(String::from(error.message()), "A game has 2 to 8 players, not 1.");
+}
+
+#[wasm_bindgen_test]
+fn handicap_throws_an_error_for_an_unknown_difficulty() {
+    let error: Error = handicap(handicap_input("hardest", &[0, 0]))
+        .unwrap_err()
+        .dyn_into()
+        .expect("an Error");
+    let message = String::from(error.message());
+    assert!(message.starts_with("unknown variant `hardest`"), "{message}");
+}
+
+#[wasm_bindgen_test]
+fn handicap_throws_an_error_for_input_of_the_wrong_type() {
+    let error: Error = handicap(JsValue::from(7)).unwrap_err().dyn_into().expect("an Error");
+    let message = String::from(error.message());
+    // The message is the reason alone, so the page's "Error: …" does not say it twice.
+    assert!(message.starts_with("invalid type"), "{message}");
 }

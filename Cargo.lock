@@ -93,6 +93,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "h3calc"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tsify",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "h3dataset"
 version = "0.1.0"
 dependencies = [
@@ -114,6 +124,7 @@ dependencies = [
 name = "h3wasm"
 version = "0.1.0"
 dependencies = [
+ "h3calc",
  "h3dataset",
  "js-sys",
  "serde",

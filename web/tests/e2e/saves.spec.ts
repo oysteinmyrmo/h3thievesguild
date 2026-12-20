@@ -45,8 +45,9 @@ test("the page has the menu and asks for saves", async ({ page }) => {
     await expect(page).toHaveTitle("Thieves' Guild");
     const menu = page.getByRole("navigation", { name: "Main" });
     await expect(menu.getByRole("link", { name: "Save games" })).toHaveAttribute("aria-current", "page");
-    await expect(menu.getByText("Calculators")).toHaveAttribute("aria-disabled", "true");
-    await expect(menu.getByText("Coming soon")).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Calculators" })).toHaveAttribute("href", "#/calculators");
+    await expect(menu.getByRole("link", { name: "Calculators" })).not.toHaveAttribute("aria-current");
+    await expect(menu.getByText("Coming soon")).toHaveCount(0);
     await expect(page.getByTestId("empty")).toBeVisible();
 });
 
@@ -169,12 +170,6 @@ test("a new load replaces an error and the previous game", async ({ page }) => {
     await expect(page.getByTestId("error")).toHaveCount(0);
     await expect(page.getByTestId("map-name")).toHaveText("SaveGameTester_Experience");
     await expect(page.getByRole("group", { name: "Players shown in the charts" }).getByRole("button")).toHaveCount(2);
-});
-
-test("the calculators page says they are coming", async ({ page }) => {
-    await page.goto("/#/calculators");
-    await expect(page.getByRole("heading", { name: "Calculators" })).toBeVisible();
-    await expect(page.getByText("Calculators are coming soon.")).toBeVisible();
 });
 
 test("players can be named, with any characters, and the charts use the names", async ({ page }) => {

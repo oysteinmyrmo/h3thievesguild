@@ -1,0 +1,322 @@
+{ "source": "homm3webtools handicap.cpp calculateResourceAmounts, MSVC /O2 /fp:precise, x64",
+  "cases": [
+    { "id": "easy-zero", "difficulty": "easy", "handicaps": [0, 0, 0],
+      "players": [
+        { "gold": 27000, "normal": 55, "magic": 60 },
+        { "gold": 27000, "normal": 55, "magic": 60 },
+        { "gold": 27000, "normal": 55, "magic": 60 } ],
+      "transfers": [ ] },
+    { "id": "easy-equal", "difficulty": "easy", "handicaps": [3, 3, 3],
+      "players": [
+        { "gold": 27000, "normal": 55, "magic": 60 },
+        { "gold": 27000, "normal": 55, "magic": 60 },
+        { "gold": 27000, "normal": 55, "magic": 60 } ],
+      "transfers": [ ] },
+    { "id": "easy-different", "difficulty": "easy", "handicaps": [0, 2, 5],
+      "players": [
+        { "gold": 35505, "normal": 72, "magic": 78 },
+        { "gold": 28215, "normal": 57, "magic": 63 },
+        { "gold": 17280, "normal": 36, "magic": 39 } ],
+      "transfers": [
+        { "from": 2, "to": 0, "gold": 8505, "normal": 17, "magic": 18 },
+        { "from": 2, "to": 1, "gold": 1215, "normal": 2, "magic": 3 } ] },
+    { "id": "easy-full", "difficulty": "easy", "handicaps": [10, 0, 4],
+      "players": [
+        { "gold": 2519, "normal": 5, "magic": 5 },
+        { "gold": 48420, "normal": 98, "magic": 108 },
+        { "gold": 30061, "normal": 62, "magic": 67 } ],
+      "transfers": [
+        { "from": 0, "to": 1, "gold": 21420, "normal": 43, "magic": 48 },
+        { "from": 0, "to": 2, "gold": 3061, "normal": 7, "magic": 7 } ] },
+    { "id": "easy-two", "difficulty": "easy", "handicaps": [0, 6],
+      "players": [
+        { "gold": 39960, "normal": 81, "magic": 88 },
+        { "gold": 14040, "normal": 29, "magic": 32 } ],
+      "transfers": [
+        { "from": 1, "to": 0, "gold": 12960, "normal": 26, "magic": 28 } ] },
+    { "id": "easy-four", "difficulty": "easy", "handicaps": [1, 2, 3, 4],
+      "players": [
+        { "gold": 32400, "normal": 66, "magic": 72 },
+        { "gold": 28800, "normal": 58, "magic": 64 },
+        { "gold": 25200, "normal": 51, "magic": 56 },
+        { "gold": 21600, "normal": 45, "magic": 48 } ],
+      "transfers": [
+        { "from": 2, "to": 0, "gold": 1800, "normal": 4, "magic": 4 },
+        { "from": 3, "to": 0, "gold": 3600, "normal": 7, "magic": 8 },
+        { "from": 3, "to": 1, "gold": 1800, "normal": 3, "magic": 4 } ] },
+    { "id": "easy-eight", "difficulty": "easy", "handicaps": [0, 1, 2, 3, 4, 5, 6, 7],
+      "players": [
+        { "gold": 40230, "normal": 81, "magic": 89 },
+        { "gold": 36450, "normal": 74, "magic": 81 },
+        { "gold": 32670, "normal": 66, "magic": 72 },
+        { "gold": 28890, "normal": 58, "magic": 64 },
+        { "gold": 25110, "normal": 52, "magic": 55 },
+        { "gold": 21330, "normal": 44, "magic": 48 },
+        { "gold": 17549, "normal": 36, "magic": 40 },
+        { "gold": 13771, "normal": 29, "magic": 31 } ],
+      "transfers": [
+        { "from": 4, "to": 0, "gold": 1890, "normal": 3, "magic": 5 },
+        { "from": 5, "to": 0, "gold": 5670, "normal": 11, "magic": 12 },
+        { "from": 6, "to": 0, "gold": 5670, "normal": 12, "magic": 12 },
+        { "from": 6, "to": 1, "gold": 3781, "normal": 7, "magic": 8 },
+        { "from": 7, "to": 1, "gold": 5669, "normal": 12, "magic": 13 },
+        { "from": 7, "to": 2, "gold": 5670, "normal": 11, "magic": 12 },
+        { "from": 7, "to": 3, "gold": 1890, "normal": 3, "magic": 4 } ] },
+    { "id": "normal-zero", "difficulty": "normal", "handicaps": [0, 0, 0],
+      "players": [
+        { "gold": 17000, "normal": 35, "magic": 40 },
+        { "gold": 17000, "normal": 35, "magic": 40 },
+        { "gold": 17000, "normal": 35, "magic": 40 } ],
+      "transfers": [ ] },
+    { "id": "normal-equal", "difficulty": "normal", "handicaps": [3, 3, 3],
+      "players": [
+        { "gold": 17000, "normal": 35, "magic": 40 },
+        { "gold": 17000, "normal": 35, "magic": 40 },
+        { "gold": 17000, "normal": 35, "magic": 40 } ],
+      "transfers": [ ] },
+    { "id": "normal-different", "difficulty": "normal", "handicaps": [0, 2, 5],
+      "players": [
+        { "gold": 22355, "normal": 46, "magic": 52 },
+        { "gold": 17765, "normal": 36, "magic": 42 },
+        { "gold": 10880, "normal": 23, "magic": 26 } ],
+      "transfers": [
+        { "from": 2, "to": 0, "gold": 5355, "normal": 11, "magic": 12 },
+        { "from": 2, "to": 1, "gold": 765, "normal": 1, "magic": 2 } ] },
+    { "id": "normal-full", "difficulty": "normal", "handicaps": [10, 0, 4],
+      "players": [
+        { "gold": 1586, "normal": 3, "magic": 3 },
+        { "gold": 30487, "normal": 63, "magic": 72 },
+        { "gold": 18927, "normal": 39, "magic": 45 } ],
+      "transfers": [
+        { "from": 0, "to": 1, "gold": 13487, "normal": 28, "magic": 32 },
+        { "from": 0, "to": 2, "gold": 1927, "normal": 4, "magic": 5 } ] },
+    { "id": "normal-two", "difficulty": "normal", "handicaps": [0, 6],
+      "players": [
+        { "gold": 25160, "normal": 51, "magic": 59 },
+        { "gold": 8840, "normal": 19, "magic": 21 } ],
+      "transfers": [
+        { "from": 1, "to": 0, "gold": 8160, "normal": 16, "magic": 19 } ] },
+    { "id": "normal-four", "difficulty": "normal", "handicaps": [1, 2, 3, 4],
+      "players": [
+        { "gold": 20400, "normal": 42, "magic": 48 },
+        { "gold": 18133, "normal": 37, "magic": 42 },
+        { "gold": 15866, "normal": 32, "magic": 37 },
+        { "gold": 13601, "normal": 29, "magic": 33 } ],
+      "transfers": [
+        { "from": 2, "to": 0, "gold": 1134, "normal": 3, "magic": 3 },
+        { "from": 3, "to": 0, "gold": 2266, "normal": 4, "magic": 5 },
+        { "from": 3, "to": 1, "gold": 1133, "normal": 2, "magic": 2 } ] },
+    { "id": "normal-eight", "difficulty": "normal", "handicaps": [0, 1, 2, 3, 4, 5, 6, 7],
+      "players": [
+        { "gold": 25330, "normal": 52, "magic": 59 },
+        { "gold": 22950, "normal": 47, "magic": 54 },
+        { "gold": 20570, "normal": 42, "magic": 48 },
+        { "gold": 18190, "normal": 37, "magic": 42 },
+        { "gold": 15810, "normal": 33, "magic": 37 },
+        { "gold": 13430, "normal": 28, "magic": 32 },
+        { "gold": 11050, "normal": 23, "magic": 27 },
+        { "gold": 8670, "normal": 18, "magic": 21 } ],
+      "transfers": [
+        { "from": 4, "to": 0, "gold": 1190, "normal": 2, "magic": 3 },
+        { "from": 5, "to": 0, "gold": 3570, "normal": 7, "magic": 8 },
+        { "from": 6, "to": 0, "gold": 3570, "normal": 8, "magic": 8 },
+        { "from": 6, "to": 1, "gold": 2380, "normal": 4, "magic": 5 },
+        { "from": 7, "to": 1, "gold": 3570, "normal": 8, "magic": 9 },
+        { "from": 7, "to": 2, "gold": 3570, "normal": 7, "magic": 8 },
+        { "from": 7, "to": 3, "gold": 1190, "normal": 2, "magic": 2 } ] },
+    { "id": "hard-zero", "difficulty": "hard", "handicaps": [0, 0, 0],
+      "players": [
+        { "gold": 12000, "normal": 25, "magic": 28 },
+        { "gold": 12000, "normal": 25, "magic": 28 },
+        { "gold": 12000, "normal": 25, "magic": 28 } ],
+      "transfers": [ ] },
+    { "id": "hard-equal", "difficulty": "hard", "handicaps": [3, 3, 3],
+      "players": [
+        { "gold": 12000, "normal": 25, "magic": 28 },
+        { "gold": 12000, "normal": 25, "magic": 28 },
+        { "gold": 12000, "normal": 25, "magic": 28 } ],
+      "transfers": [ ] },
+    { "id": "hard-different", "difficulty": "hard", "handicaps": [0, 2, 5],
+      "players": [
+        { "gold": 15780, "normal": 32, "magic": 36 },
+        { "gold": 12540, "normal": 26, "magic": 30 },
+        { "gold": 7680, "normal": 17, "magic": 18 } ],
+      "transfers": [
+        { "from": 2, "to": 0, "gold": 3780, "normal": 7, "magic": 8 },
+        { "from": 2, "to": 1, "gold": 540, "normal": 1, "magic": 2 } ] },
+    { "id": "hard-full", "difficulty": "hard", "handicaps": [10, 0, 4],
+      "players": [
+        { "gold": 1119, "normal": 2, "magic": 2 },
+        { "gold": 21520, "normal": 45, "magic": 50 },
+        { "gold": 13361, "normal": 28, "magic": 32 } ],
+      "transfers": [
+        { "from": 0, "to": 1, "gold": 9520, "normal": 20, "magic": 22 },
+        { "from": 0, "to": 2, "gold": 1361, "normal": 3, "magic": 4 } ] },
+    { "id": "hard-two", "difficulty": "hard", "handicaps": [0, 6],
+      "players": [
+        { "gold": 17760, "normal": 37, "magic": 41 },
+        { "gold": 6240, "normal": 13, "magic": 15 } ],
+      "transfers": [
+        { "from": 1, "to": 0, "gold": 5760, "normal": 12, "magic": 13 } ] },
+    { "id": "hard-four", "difficulty": "hard", "handicaps": [1, 2, 3, 4],
+      "players": [
+        { "gold": 14400, "normal": 30, "magic": 33 },
+        { "gold": 12800, "normal": 26, "magic": 29 },
+        { "gold": 11200, "normal": 23, "magic": 27 },
+        { "gold": 9600, "normal": 21, "magic": 23 } ],
+      "transfers": [
+        { "from": 2, "to": 0, "gold": 800, "normal": 2, "magic": 1 },
+        { "from": 3, "to": 0, "gold": 1600, "normal": 3, "magic": 4 },
+        { "from": 3, "to": 1, "gold": 800, "normal": 1, "magic": 1 } ] },
+    { "id": "hard-eight", "difficulty": "hard", "handicaps": [0, 1, 2, 3, 4, 5, 6, 7],
+      "players": [
+        { "gold": 17880, "normal": 37, "magic": 41 },
+        { "gold": 16200, "normal": 33, "magic": 37 },
+        { "gold": 14520, "normal": 30, "magic": 33 },
+        { "gold": 12840, "normal": 26, "magic": 29 },
+        { "gold": 11160, "normal": 24, "magic": 27 },
+        { "gold": 9480, "normal": 20, "magic": 23 },
+        { "gold": 7799, "normal": 17, "magic": 19 },
+        { "gold": 6121, "normal": 13, "magic": 15 } ],
+      "transfers": [
+        { "from": 4, "to": 0, "gold": 840, "normal": 1, "magic": 1 },
+        { "from": 5, "to": 0, "gold": 2520, "normal": 5, "magic": 5 },
+        { "from": 6, "to": 0, "gold": 2520, "normal": 6, "magic": 7 },
+        { "from": 6, "to": 1, "gold": 1681, "normal": 2, "magic": 2 },
+        { "from": 7, "to": 1, "gold": 2519, "normal": 6, "magic": 7 },
+        { "from": 7, "to": 2, "gold": 2520, "normal": 5, "magic": 5 },
+        { "from": 7, "to": 3, "gold": 840, "normal": 1, "magic": 1 } ] },
+    { "id": "expert-zero", "difficulty": "expert", "handicaps": [0, 0, 0],
+      "players": [
+        { "gold": 7000, "normal": 15, "magic": 16 },
+        { "gold": 7000, "normal": 15, "magic": 16 },
+        { "gold": 7000, "normal": 15, "magic": 16 } ],
+      "transfers": [ ] },
+    { "id": "expert-equal", "difficulty": "expert", "handicaps": [3, 3, 3],
+      "players": [
+        { "gold": 7000, "normal": 15, "magic": 16 },
+        { "gold": 7000, "normal": 15, "magic": 16 },
+        { "gold": 7000, "normal": 15, "magic": 16 } ],
+      "transfers": [ ] },
+    { "id": "expert-different", "difficulty": "expert", "handicaps": [0, 2, 5],
+      "players": [
+        { "gold": 9205, "normal": 19, "magic": 21 },
+        { "gold": 7315, "normal": 16, "magic": 16 },
+        { "gold": 4480, "normal": 10, "magic": 11 } ],
+      "transfers": [
+        { "from": 2, "to": 0, "gold": 2205, "normal": 4, "magic": 5 },
+        { "from": 2, "to": 1, "gold": 315, "normal": 1, "magic": 0 } ] },
+    { "id": "expert-full", "difficulty": "expert", "handicaps": [10, 0, 4],
+      "players": [
+        { "gold": 653, "normal": 1, "magic": 1 },
+        { "gold": 12553, "normal": 27, "magic": 29 },
+        { "gold": 7794, "normal": 17, "magic": 18 } ],
+      "transfers": [
+        { "from": 0, "to": 1, "gold": 5553, "normal": 12, "magic": 13 },
+        { "from": 0, "to": 2, "gold": 794, "normal": 2, "magic": 2 } ] },
+    { "id": "expert-two", "difficulty": "expert", "handicaps": [0, 6],
+      "players": [
+        { "gold": 10360, "normal": 22, "magic": 23 },
+        { "gold": 3640, "normal": 8, "magic": 9 } ],
+      "transfers": [
+        { "from": 1, "to": 0, "gold": 3360, "normal": 7, "magic": 7 } ] },
+    { "id": "expert-four", "difficulty": "expert", "handicaps": [1, 2, 3, 4],
+      "players": [
+        { "gold": 8400, "normal": 18, "magic": 19 },
+        { "gold": 7466, "normal": 16, "magic": 17 },
+        { "gold": 6533, "normal": 14, "magic": 15 },
+        { "gold": 5601, "normal": 12, "magic": 13 } ],
+      "transfers": [
+        { "from": 2, "to": 0, "gold": 467, "normal": 1, "magic": 1 },
+        { "from": 3, "to": 0, "gold": 933, "normal": 2, "magic": 2 },
+        { "from": 3, "to": 1, "gold": 466, "normal": 1, "magic": 1 } ] },
+    { "id": "expert-eight", "difficulty": "expert", "handicaps": [0, 1, 2, 3, 4, 5, 6, 7],
+      "players": [
+        { "gold": 10430, "normal": 22, "magic": 23 },
+        { "gold": 9450, "normal": 20, "magic": 21 },
+        { "gold": 8470, "normal": 18, "magic": 19 },
+        { "gold": 7490, "normal": 16, "magic": 17 },
+        { "gold": 6510, "normal": 14, "magic": 15 },
+        { "gold": 5530, "normal": 12, "magic": 13 },
+        { "gold": 4550, "normal": 10, "magic": 11 },
+        { "gold": 3570, "normal": 8, "magic": 9 } ],
+      "transfers": [
+        { "from": 4, "to": 0, "gold": 490, "normal": 1, "magic": 1 },
+        { "from": 5, "to": 0, "gold": 1470, "normal": 3, "magic": 3 },
+        { "from": 6, "to": 0, "gold": 1470, "normal": 3, "magic": 3 },
+        { "from": 6, "to": 1, "gold": 980, "normal": 2, "magic": 2 },
+        { "from": 7, "to": 1, "gold": 1470, "normal": 3, "magic": 3 },
+        { "from": 7, "to": 2, "gold": 1470, "normal": 3, "magic": 3 },
+        { "from": 7, "to": 3, "gold": 490, "normal": 1, "magic": 1 } ] },
+    { "id": "impossible-zero", "difficulty": "impossible", "handicaps": [0, 0, 0],
+      "players": [
+        { "gold": -3000, "normal": -5, "magic": 0 },
+        { "gold": -3000, "normal": -5, "magic": 0 },
+        { "gold": -3000, "normal": -5, "magic": 0 } ],
+      "transfers": [ ] },
+    { "id": "impossible-equal", "difficulty": "impossible", "handicaps": [3, 3, 3],
+      "players": [
+        { "gold": -3000, "normal": -5, "magic": 0 },
+        { "gold": -3000, "normal": -5, "magic": 0 },
+        { "gold": -3000, "normal": -5, "magic": 0 } ],
+      "transfers": [ ] },
+    { "id": "impossible-different", "difficulty": "impossible", "handicaps": [0, 2, 5],
+      "players": [
+        { "gold": -3945, "normal": -7, "magic": 0 },
+        { "gold": -3135, "normal": -6, "magic": 0 },
+        { "gold": -1920, "normal": -4, "magic": 0 } ],
+      "transfers": [
+        { "from": 0, "to": 2, "gold": 945, "normal": 1, "magic": 0 },
+        { "from": 1, "to": 2, "gold": 135, "normal": 0, "magic": 0 } ] },
+    { "id": "impossible-full", "difficulty": "impossible", "handicaps": [10, 0, 4],
+      "players": [
+        { "gold": -280, "normal": -1, "magic": 0 },
+        { "gold": -5380, "normal": -9, "magic": 0 },
+        { "gold": -3340, "normal": -6, "magic": 0 } ],
+      "transfers": [
+        { "from": 1, "to": 0, "gold": 2380, "normal": 4, "magic": 0 },
+        { "from": 2, "to": 0, "gold": 340, "normal": 0, "magic": 0 } ] },
+    { "id": "impossible-two", "difficulty": "impossible", "handicaps": [0, 6],
+      "players": [
+        { "gold": -4440, "normal": -8, "magic": 0 },
+        { "gold": -1560, "normal": -3, "magic": 0 } ],
+      "transfers": [
+        { "from": 0, "to": 1, "gold": 1440, "normal": 2, "magic": 0 } ] },
+    { "id": "impossible-four", "difficulty": "impossible", "handicaps": [1, 2, 3, 4],
+      "players": [
+        { "gold": -3600, "normal": -6, "magic": 0 },
+        { "gold": -3200, "normal": -6, "magic": 0 },
+        { "gold": -2800, "normal": -5, "magic": 0 },
+        { "gold": -2400, "normal": -4, "magic": 0 } ],
+      "transfers": [
+        { "from": 0, "to": 2, "gold": 200, "normal": 0, "magic": 0 },
+        { "from": 0, "to": 3, "gold": 400, "normal": 1, "magic": 0 },
+        { "from": 1, "to": 3, "gold": 200, "normal": 0, "magic": 0 } ] },
+    { "id": "impossible-eight", "difficulty": "impossible", "handicaps": [0, 1, 2, 3, 4, 5, 6, 7],
+      "players": [
+        { "gold": -4470, "normal": -8, "magic": 0 },
+        { "gold": -4050, "normal": -7, "magic": 0 },
+        { "gold": -3630, "normal": -7, "magic": 0 },
+        { "gold": -3210, "normal": -6, "magic": 0 },
+        { "gold": -2790, "normal": -5, "magic": 0 },
+        { "gold": -2370, "normal": -4, "magic": 0 },
+        { "gold": -1950, "normal": -4, "magic": 0 },
+        { "gold": -1530, "normal": -3, "magic": 0 } ],
+      "transfers": [
+        { "from": 0, "to": 4, "gold": 210, "normal": 0, "magic": 0 },
+        { "from": 0, "to": 5, "gold": 630, "normal": 1, "magic": 0 },
+        { "from": 0, "to": 6, "gold": 630, "normal": 1, "magic": 0 },
+        { "from": 0, "to": 7, "gold": 0, "normal": 1, "magic": 0 },
+        { "from": 1, "to": 6, "gold": 420, "normal": 0, "magic": 0 },
+        { "from": 1, "to": 7, "gold": 630, "normal": 1, "magic": 0 },
+        { "from": 2, "to": 7, "gold": 630, "normal": 0, "magic": 0 },
+        { "from": 3, "to": 7, "gold": 210, "normal": 0, "magic": 0 } ] },
+    { "id": "expert-one-unit", "difficulty": "expert", "handicaps": [6, 2, 10],
+      "players": [
+        { "gold": 6999, "normal": 14, "magic": 15 },
+        { "gold": 12321, "normal": 27, "magic": 29 },
+        { "gold": 1680, "normal": 4, "magic": 4 } ],
+      "transfers": [
+        { "from": 0, "to": 1, "gold": 1, "normal": 1, "magic": 1 },
+        { "from": 2, "to": 1, "gold": 5320, "normal": 11, "magic": 12 } ] }
+  ] }

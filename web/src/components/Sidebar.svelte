@@ -11,7 +11,7 @@
             <a href="#/saves" aria-current={router.route.page === "saves" ? "page" : undefined}>Save games</a>
         </li>
         <li>
-            <span class="disabled" aria-disabled="true">Calculators <span class="badge">Coming soon</span></span>
+            <a href="#/calculators" aria-current={router.route.page === "calculators" ? "page" : undefined}>Calculators</a>
         </li>
     </ul>
     <div class="theme">
@@ -95,8 +95,7 @@
         gap: 2px;
     }
 
-    a,
-    .disabled {
+    a {
         display: block;
         padding: 8px 10px;
         border-radius: 8px;
@@ -111,19 +110,5 @@
     a[aria-current="page"] {
         background: var(--surface);
         font-weight: 600;
-    }
-
-    .disabled {
-        color: var(--text-muted);
-        cursor: default;
-    }
-
-    .badge {
-        font-size: 11px;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        padding: 1px 7px;
-        margin-left: 4px;
-        white-space: nowrap;
     }
 </style>

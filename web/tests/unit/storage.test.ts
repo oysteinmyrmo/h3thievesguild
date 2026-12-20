@@ -1,15 +1,19 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_HANDICAP_INPUTS } from "../../src/lib/handicap";
 import { DEFAULT_OPTIONS, cleanOptions } from "../../src/lib/options";
 import {
+    HANDICAP_KEY,
     OPTIONS_KEY,
     STORAGE_KEY,
     THEME_KEY,
     forgetGame,
     recallGame,
+    recallHandicapInputs,
     recallOptions,
     recallThemeMode,
     rememberGame,
+    rememberHandicapInputs,
     rememberOptions,
     rememberThemeMode,
 } from "../../src/lib/storage";
@@ -153,5 +157,47 @@ describe("remembering the theme", () => {
         vi.stubGlobal("localStorage", undefined);
         expect(rememberThemeMode("dark")).toBe(false);
         expect(recallThemeMode()).toBe("system");
+    });
+});
+
+describe("remembering the handicap inputs", () => {
+    it("start with the defaults", () => {
+        expect(recallHandicapInputs()).toEqual(DEFAULT_HANDICAP_INPUTS);
+    });
+
+    it("stores and restores them, apart from the game", () => {
+        const inputs = structuredClone(DEFAULT_HANDICAP_INPUTS);
+        inputs.difficulty = "hard";
+        inputs.count = 2;
+        inputs.players[0] = { name: "Ålesund {a} <b>", handicap: 6 };
+        inputs.players[5] = { name: "Frank", handicap: 3 };
+        expect(rememberHandicapInputs(inputs)).toBe(true);
+        expect(recallHandicapInputs()).toEqual(inputs);
+        forgetGame();
+        expect(recallHandicapInputs()).toEqual(inputs);
+    });
+
+    it("falls back to the defaults for damaged data", () => {
+        for (const text of ["not json", "null", "7", "{}"]) {
+            localStorage.setItem(HANDICAP_KEY, text);
+            expect(recallHandicapInputs()).toEqual(DEFAULT_HANDICAP_INPUTS);
+        }
+    });
+
+    it("copes without storage, or with storage that fails", () => {
+        vi.stubGlobal("localStorage", undefined);
+        expect(rememberHandicapInputs(DEFAULT_HANDICAP_INPUTS)).toBe(false);
+        expect(recallHandicapInputs()).toEqual(DEFAULT_HANDICAP_INPUTS);
+        vi.unstubAllGlobals();
+        const fail = () => {
+            throw new Error("denied");
+        };
+        const spies = [
+            vi.spyOn(localStorage, "getItem").mockImplementation(fail),
+            vi.spyOn(localStorage, "setItem").mockImplementation(fail),
+        ];
+        expect(rememberHandicapInputs(DEFAULT_HANDICAP_INPUTS)).toBe(false);
+        expect(recallHandicapInputs()).toEqual(DEFAULT_HANDICAP_INPUTS);
+        spies.forEach((spy) => spy.mockRestore());
     });
 });

@@ -21,8 +21,15 @@
 //! The data set is a plain object. Its TypeScript types are generated from
 //! [`h3dataset::Dataset`] and the error types into the `.d.ts` file wasm-bindgen writes.
 //! Missing values are `null`, so each `values` row works directly as ECharts series data.
+//!
+//! The calculators' rules from [`h3calc`] are here too, each a plain function:
+//!
+//! ```js
+//! // Handicaps in tenths, in turn order. A `HandicapResult`; see the TypeScript types.
+//! const result = handicap({ difficulty: "expert", handicaps: [6, 2, 10] });
+//! ```
 
-// Save files come from users: the bindings must not panic on any input.
+// Save files and inputs come from users: the bindings must not panic on any input.
 #![cfg_attr(
     not(test),
     deny(
@@ -37,6 +44,7 @@
     )
 )]
 
+use h3calc::HandicapInput;
 use h3dataset::{Builder, DatasetError};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -105,4 +113,19 @@ impl DatasetBuilder {
         let dataset = self.inner.finish().map_err(|e| to_js_error(&e))?;
         to_js(&dataset)
     }
+}
+
+/// Each player's starting resources from their handicap, and the transfers between players.
+///
+/// # Errors
+///
+/// Throws an `Error` if the input is not a `HandicapInput`, or has not 2 to 8 players or a
+/// handicap above 10 tenths. Its message says which.
+#[wasm_bindgen(js_name = handicap, unchecked_return_type = "HandicapResult")]
+pub fn handicap(#[wasm_bindgen(unchecked_param_type = "HandicapInput")] input: JsValue) -> Result<JsValue, JsValue> {
+    // serde-wasm-bindgen's error is already a JavaScript `Error` with the reason as its message.
+    // Its `to_string` would be "Error: reason", which the page would show as "Error: Error: …".
+    let input: HandicapInput = serde_wasm_bindgen::from_value(input).map_err(JsValue::from)?;
+    let result = h3calc::calculate(&input).map_err(|e| JsValue::from(js_sys::Error::new(&e.to_string())))?;
+    to_js(&result)
 }
