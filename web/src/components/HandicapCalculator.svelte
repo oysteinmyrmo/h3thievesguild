@@ -11,6 +11,7 @@
         MIN_PLAYERS,
         calculateHandicap,
         loadCalculators,
+        playerHeading,
         randomiseTurnOrder,
         transferText,
     } from "../lib/handicap";
@@ -112,7 +113,7 @@
         {:else if result}
             {#each result.players as player, i (i)}
                 <article data-testid={`result-${i}`}>
-                    <h2>{inputs.players[i]?.name} ({COLOURS[i]})</h2>
+                    <h2>{playerHeading(i, inputs)}</h2>
                     <p>Day 1 marketplace: {player.marketplace ? "Yes" : "No"}</p>
                     <p>Starting resources</p>
                     <ul>

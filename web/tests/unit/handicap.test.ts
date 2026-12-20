@@ -5,6 +5,7 @@ import {
     DIFFICULTIES,
     calculateHandicap,
     cleanHandicapInputs,
+    playerHeading,
     randomiseTurnOrder,
     transferText,
     type HandicapInputs,
@@ -135,6 +136,31 @@ describe("transfer lines", () => {
         expect(transferText({ from: 1, to: 2, amounts: { gold: 15000, normal: 0, magic: 0 } }, inputs())).toBe(
             "Transfer to Tan (Player 3): 15000 gold",
         );
+    });
+});
+
+describe("player names in the results", () => {
+    it("are the name and the colour", () => {
+        const given = inputs();
+        given.players[1]!.name = "<b>{x}</b>";
+        expect(playerHeading(0, given)).toBe("Player 1 (Red)");
+        expect(playerHeading(1, given)).toBe("<b>{x}</b> (Blue)");
+    });
+
+    it("are the slot's default name when the name is empty or only spaces", () => {
+        const given = inputs();
+        given.players[1]!.name = "";
+        given.players[2]!.name = "   ";
+        expect(playerHeading(1, given)).toBe("Player 2 (Blue)");
+        expect(playerHeading(2, given)).toBe("Player 3 (Tan)");
+        expect(transferText({ from: 0, to: 1, amounts: { gold: 5, normal: 0, magic: 0 } }, given)).toBe(
+            "Transfer to Blue (Player 2): 5 gold",
+        );
+        expect(transferText({ from: 0, to: 2, amounts: { gold: 5, normal: 0, magic: 0 } }, given)).toBe(
+            "Transfer to Tan (Player 3): 5 gold",
+        );
+        // The inputs keep the name as typed.
+        expect(given.players[1]!.name).toBe("");
     });
 });
 

@@ -90,6 +90,17 @@ export function randomiseTurnOrder(inputs: HandicapInputs, random: () => number 
     return { ...inputs, players };
 }
 
+/** The name to show for a slot: as typed, or the slot's default when it is empty or only spaces. */
+function shownName(index: number, inputs: HandicapInputs): string {
+    const name = inputs.players[index]?.name ?? "";
+    return name.trim() === "" ? defaultName(index) : name;
+}
+
+/** A player's heading in the results: "Player 2 (Blue)". */
+export function playerHeading(index: number, inputs: HandicapInputs): string {
+    return `${shownName(index, inputs)} (${COLOURS[index] ?? ""})`;
+}
+
 /** "Transfer to Blue (Player 2): 5320 gold, 11 normal resource, 12 magic resource", without parts that are 0. */
 export function transferText(transfer: Transfer, inputs: HandicapInputs): string {
     const { gold, normal, magic } = transfer.amounts;
@@ -99,8 +110,7 @@ export function transferText(transfer: Transfer, inputs: HandicapInputs): string
         magic > 0 ? `${magic} magic resource` : "",
     ].filter(Boolean);
     const colour = COLOURS[transfer.to] ?? "";
-    const name = inputs.players[transfer.to]?.name ?? "";
-    return `Transfer to ${colour} (${name}): ${parts.join(", ")}`;
+    return `Transfer to ${colour} (${shownName(transfer.to, inputs)}): ${parts.join(", ")}`;
 }
 
 /** Each playing player's result, and the transfers. The WebAssembly module must be loaded. */
