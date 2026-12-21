@@ -236,12 +236,21 @@ describe("remembering the handicap inputs", () => {
         const inputs = structuredClone(DEFAULT_HANDICAP_INPUTS);
         inputs.difficulty = "hard";
         inputs.count = 2;
-        inputs.players[0] = { name: "Ålesund {a} <b>", handicap: 6 };
-        inputs.players[5] = { name: "Frank", handicap: 3 };
+        inputs.players[0] = { name: "Ålesund {a} <b>", handicap: 6, inGameHandicap: "severe" };
+        inputs.players[5] = { name: "Frank", handicap: 3, inGameHandicap: "mild" };
         expect(rememberHandicapInputs(inputs)).toBe(true);
         expect(recallHandicapInputs()).toEqual(inputs);
         forgetGame();
         expect(recallHandicapInputs()).toEqual(inputs);
+    });
+
+    it("gives everyone no in-game handicap when stored before there was one", () => {
+        const players = DEFAULT_HANDICAP_INPUTS.players.map((p, i) => ({ name: `Old ${i}`, handicap: i }));
+        localStorage.setItem(HANDICAP_KEY, JSON.stringify({ difficulty: "hard", count: 4, players }));
+        const recalled = recallHandicapInputs();
+        expect(recalled.difficulty).toBe("hard");
+        expect(recalled.count).toBe(4);
+        expect(recalled.players).toEqual(players.map((p) => ({ ...p, inGameHandicap: "none" })));
     });
 
     it("falls back to the defaults for damaged data", () => {

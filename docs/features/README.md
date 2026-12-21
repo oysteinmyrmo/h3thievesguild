@@ -39,7 +39,8 @@ fits in the order below.
 - Day number or month-week-day on the x-axis.
 - Player names.
 - HotA 1.7 saves.
-- Calculators section, with the Handicap calculator (an exact port of homm3webtools).
+- Calculators section, with the Handicap calculator (a port of homm3webtools, with the in-game
+  handicap and its rounding fixed).
 - Strongest and main hero army strength (Army), with the hero named and the main hero's changes
   marked; chart descriptions.
 - Resources chart (Economy): tick the resources to sum, with pictures in the tooltips.

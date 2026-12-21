@@ -1,11 +1,13 @@
 <script lang="ts">
-    // The Handicap calculator: each player's starting resources from their handicap. The rules
-    // run in Rust; this page takes the inputs, remembers them, and shows the results.
+    // The Handicap calculator: each player's starting resources from their handicap and in-game
+    // handicap. The rules run in Rust; this page takes the inputs, remembers them, and shows the
+    // results.
     import { onMount } from "svelte";
     import {
         COLOURS,
         DEFAULT_HANDICAP_INPUTS,
         DIFFICULTIES,
+        IN_GAME_HANDICAPS,
         MAX_NAME_LENGTH,
         MAX_PLAYERS,
         MIN_PLAYERS,
@@ -79,6 +81,7 @@
             <span class="heading" aria-hidden="true"></span>
             <span class="heading" aria-hidden="true">Name</span>
             <span class="heading" aria-hidden="true">Handicap</span>
+            <span class="heading in-game-heading" aria-hidden="true">In-game handicap</span>
             {#each playing as player, i (i)}
                 <span class="colour">{COLOURS[i]}</span>
                 <input
@@ -96,6 +99,16 @@
                 >
                     {#each TENTHS as tenths (tenths)}
                         <option value={handicapText(tenths)}>{handicapText(tenths)}</option>
+                    {/each}
+                </select>
+                <select
+                    class="in-game"
+                    data-testid={`player-in-game-${i}`}
+                    aria-label={`${COLOURS[i]} in-game handicap`}
+                    bind:value={player.inGameHandicap}
+                >
+                    {#each IN_GAME_HANDICAPS as option (option.value)}
+                        <option value={option.value}>{option.label}</option>
                     {/each}
                 </select>
             {/each}
@@ -128,6 +141,9 @@
                     {/each}
                 </article>
             {/each}
+            {#if inputs.difficulty === "impossible"}
+                <p class="note">Everyone starts with nothing at Impossible, so nothing is shared.</p>
+            {/if}
         {/if}
     </section>
 </div>
@@ -147,6 +163,11 @@
         display: grid;
         gap: 16px;
         min-width: 0;
+    }
+
+    /* The players' rows change shape with the room the inputs have, not the window's. */
+    .inputs {
+        container-type: inline-size;
     }
 
     .fields {
@@ -174,9 +195,25 @@
 
     .players {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
         gap: 6px 10px;
         align-items: center;
+    }
+
+    /* Too narrow for four columns: each in-game handicap goes on its own line, under the name
+       and handicap. Its options name it, so its heading is left out. */
+    @container (max-width: 420px) {
+        .players {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+        }
+
+        .in-game {
+            grid-column: 2 / -1;
+        }
+
+        .in-game-heading {
+            display: none;
+        }
     }
 
     .heading {

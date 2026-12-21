@@ -176,12 +176,19 @@ fn missing_days_are_null_with_a_warning_to_show() {
     assert!(get(&js, "missingDaysWarning").is_null());
 }
 
-/// A handicap input built as JavaScript would: `{ difficulty, handicaps: [...] }`.
+/// A handicap input built as JavaScript would: `{ difficulty, handicaps: [...], inGameHandicaps: [...] }`,
+/// with no in-game handicaps.
 fn handicap_input(difficulty: &str, handicaps: &[u8]) -> JsValue {
+    handicap_input_in_game(difficulty, handicaps, &vec!["none"; handicaps.len()])
+}
+
+fn handicap_input_in_game(difficulty: &str, handicaps: &[u8], in_game: &[&str]) -> JsValue {
     let input = Object::new();
     Reflect::set(&input, &"difficulty".into(), &difficulty.into()).unwrap();
     let list: Array = handicaps.iter().map(|&h| JsValue::from(h)).collect();
     Reflect::set(&input, &"handicaps".into(), &list).unwrap();
+    let list: Array = in_game.iter().map(|&h| JsValue::from(h)).collect();
+    Reflect::set(&input, &"inGameHandicaps".into(), &list).unwrap();
     input.into()
 }
 
@@ -192,14 +199,27 @@ fn handicap_gives_plain_objects() {
     assert_eq!(players.length(), 3);
     let red = players.get(0);
     assert!(red.is_instance_of::<Object>() && !red.is_instance_of::<Map>());
-    assert_eq!(get(&get(&red, "resources"), "gold").as_f64(), Some(6999.0));
+    assert_eq!(get(&get(&red, "resources"), "gold").as_f64(), Some(7000.0));
     assert_eq!(get(&red, "marketplace").as_bool(), Some(true));
     let transfers: Array = get(&js, "transfers").dyn_into().unwrap();
     let first: Value = serde_wasm_bindgen::from_value(transfers.get(0)).unwrap();
     assert_eq!(
         normalize(first),
-        normalize(serde_json::json!({ "from": 0, "to": 1, "amounts": { "gold": 1, "normal": 1, "magic": 1 } }))
+        normalize(serde_json::json!({ "from": 2, "to": 1, "amounts": { "gold": 5320, "normal": 11, "magic": 12 } }))
     );
+}
+
+#[wasm_bindgen_test]
+fn handicap_reads_the_in_game_handicap() {
+    let js = handicap(handicap_input_in_game(
+        "expert",
+        &[0, 0, 0],
+        &["severe", "none", "none"],
+    ))
+    .unwrap();
+    let players: Array = get(&js, "players").dyn_into().unwrap();
+    assert_eq!(get(&get(&players.get(0), "resources"), "gold").as_f64(), Some(4000.0));
+    assert_eq!(get(&get(&players.get(1), "resources"), "gold").as_f64(), Some(7000.0));
 }
 
 #[wasm_bindgen_test]

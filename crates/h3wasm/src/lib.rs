@@ -25,8 +25,13 @@
 //! The calculators' rules from [`h3calc`] are here too, each a plain function:
 //!
 //! ```js
-//! // Handicaps in tenths, in turn order. A `HandicapResult`; see the TypeScript types.
-//! const result = handicap({ difficulty: "expert", handicaps: [6, 2, 10] });
+//! // Handicaps in tenths and in-game handicaps, in turn order. A `HandicapResult`; see the
+//! // TypeScript types.
+//! const result = handicap({
+//!     difficulty: "expert",
+//!     handicaps: [6, 2, 10],
+//!     inGameHandicaps: ["none", "mild", "severe"],
+//! });
 //! ```
 
 // Save files and inputs come from users: the bindings must not panic on any input.
@@ -119,8 +124,8 @@ impl DatasetBuilder {
 ///
 /// # Errors
 ///
-/// Throws an `Error` if the input is not a `HandicapInput`, or has not 2 to 8 players or a
-/// handicap above 10 tenths. Its message says which.
+/// Throws an `Error` if the input is not a `HandicapInput`, or has not 2 to 8 players, not one
+/// in-game handicap per handicap, or a handicap above 10 tenths. Its message says which.
 #[wasm_bindgen(js_name = handicap, unchecked_return_type = "HandicapResult")]
 pub fn handicap(#[wasm_bindgen(unchecked_param_type = "HandicapInput")] input: JsValue) -> Result<JsValue, JsValue> {
     // serde-wasm-bindgen's error is already a JavaScript `Error` with the reason as its message.
