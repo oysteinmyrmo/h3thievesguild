@@ -750,6 +750,36 @@ test("Army composition rows are a picture and a count, the name on hover", async
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("Army composition columns are narrow, and still fit a five-digit count", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, CREATURES);
+    await showChart(page, "mainHeroArmyValue");
+    // Give Red 12,345 Archangels on the last day in the remembered game.
+    await page.evaluate(() => {
+        const key = "h3thievesguild.lastGame.v1";
+        const game = JSON.parse(localStorage.getItem(key)!);
+        game.dataset.players.find((p: { id: string }) => p.id === "red").creatures[1][0].count = 12345;
+        localStorage.setItem(key, JSON.stringify(game));
+    });
+    await page.reload();
+    await page.getByTestId("next-chart").click();
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    const first = page.getByTestId("composition-red").locator("li").first();
+    await expect(first).toHaveText("12,345");
+    // Four columns across at 1024 px.
+    const tops = await page.locator(COLUMNS).evaluateAll((columns) => columns.map((c) => c.getBoundingClientRect().top));
+    expect(tops.filter((top) => top === tops[0])).toHaveLength(4);
+    // At the narrowest a column gets, the picture and the count fit on one line.
+    const fits = await page.evaluate(() => {
+        const grid = document.querySelector<HTMLElement>('[data-testid="composition-red"]')!.parentElement!;
+        grid.style.width = "84px";
+        const row = document.querySelector<HTMLElement>('[data-testid="composition-red"] li')!;
+        const column = row.closest("section")!.getBoundingClientRect();
+        return { width: Math.round(column.width), overflow: row.scrollWidth - row.clientWidth, height: row.getBoundingClientRect().height };
+    });
+    expect(fits).toEqual({ width: 84, overflow: 0, height: 32 });
+});
+
 test("the Kingdom army strength strip chooses the Army composition day", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await choose(page, longGame());

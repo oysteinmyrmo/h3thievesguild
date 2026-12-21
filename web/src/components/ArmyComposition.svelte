@@ -82,9 +82,10 @@
        shown: the columns grow down the page as needed. */
     .columns {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%), 1fr));
+        /* Narrow enough for eight players across on a wide screen; a picture and a five-digit count still fit. */
+        grid-template-columns: repeat(auto-fill, minmax(min(84px, 100%), 1fr));
         align-content: start;
-        gap: 16px;
+        gap: 12px;
     }
 
     .column {
