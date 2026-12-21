@@ -4,6 +4,7 @@
 // whatever the size of the window.
 
 import { statChartOption, type ChartSettings } from "./chart";
+import { ARMY_COMPOSITION_ID } from "./composition";
 import { echarts } from "./echarts";
 import type { ChartType } from "./options";
 import { RESOURCE_IDS, RESOURCES_STAT_ID, resourcesTitle, type ResourceId } from "./resources";
@@ -55,9 +56,11 @@ export function chartTitle(
     return { text, subtext: stat.description ? `${map}\n${stat.description}` : map };
 }
 
-/** The charts to save with "all charts": every one, but Resources only when a resource is ticked. */
+/** The charts to save with "all charts": every one, but Resources only when a resource is ticked, and not Army composition, which is no chart. */
 export function exportedStats(dataset: Dataset, resources: readonly ResourceId[]): StatInfo[] {
-    return dataset.playerStats.filter((s) => s.id !== RESOURCES_STAT_ID || resources.length > 0);
+    return dataset.playerStats.filter(
+        (s) => (s.id !== RESOURCES_STAT_ID || resources.length > 0) && s.id !== ARMY_COMPOSITION_ID,
+    );
 }
 
 /** Draw one chart off screen and return it as a PNG image. */
