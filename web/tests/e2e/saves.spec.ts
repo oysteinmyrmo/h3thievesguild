@@ -752,7 +752,8 @@ test("Army composition rows are a picture and a count, the name on hover", async
     const first = page.getByTestId("composition-red").locator("li").first();
     const picture = first.locator("img");
     await expect(picture).toHaveAttribute("alt", "Archangel");
-    await expect(picture).toHaveAttribute("title", "Archangel");
+    // The name shows in our own tooltip on hover, not the browser's.
+    await expect(picture).not.toHaveAttribute("title");
     // The name is not written out in the row: only the count is.
     await expect(first).toHaveText("7");
     await expect(page.getByTestId("composition-red").locator("li")).toHaveCount(14);
@@ -798,6 +799,41 @@ test("Army composition columns are narrow, and still fit a five-digit count", as
     await expect(page.locator(COLUMNS)).toHaveCount(8);
     const wide = await page.locator(COLUMNS).evaluateAll((columns) => columns.map((c) => c.getBoundingClientRect().top));
     expect(new Set(wide).size).toBe(1);
+});
+
+test("an Army composition picture names its creature at once on hover, with the count beside it", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, CREATURES);
+    await showChart(page, "mainHeroArmyValue");
+    await page.getByTestId("next-chart").click();
+    const first = page.getByTestId("composition-red").locator("li").first();
+    const picture = first.locator("img");
+    await expect(picture).toHaveAttribute("alt", "Archangel");
+    // Our own tooltip, not the browser's, which waits about a second.
+    await expect(page.locator('[title="Archangel"]')).toHaveCount(0);
+    await picture.hover();
+    const tip = page.getByRole("tooltip");
+    await expect(tip).toBeVisible({ timeout: 100 });
+    await expect(tip).toHaveText("Archangel");
+    // Above the picture, and inside the window.
+    const tipBox = (await tip.boundingBox())!;
+    const pictureBox = (await picture.boundingBox())!;
+    expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(pictureBox.y + 0.5);
+    expect(tipBox.x).toBeGreaterThanOrEqual(0);
+    // The count sits right after its picture, not at the far edge of the column.
+    const countBox = (await first.locator(".count").boundingBox())!;
+    expect(countBox.x - (pictureBox.x + pictureBox.width)).toBeLessThanOrEqual(10);
+    // Moving off the picture hides the tooltip.
+    await page.mouse.move(1, 1);
+    await expect(tip).toHaveCount(0);
+    // A picture at the window's very edge keeps its tooltip inside the window.
+    await picture.evaluate((img) => {
+        const grid = img.closest("section")!.parentElement!;
+        grid.style.transform = `translateX(${2 - img.getBoundingClientRect().left}px)`;
+    });
+    await picture.hover();
+    const edgeTip = (await page.getByRole("tooltip").boundingBox())!;
+    expect(edgeTip.x).toBeGreaterThanOrEqual(0);
 });
 
 test("an Army composition creature without a picture shows its name, cut short to fit", async ({ page }) => {

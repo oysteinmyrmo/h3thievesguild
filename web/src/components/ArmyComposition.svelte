@@ -17,6 +17,26 @@
     const shown = $derived(
         columns(dataset, index, game.hidden, game.names, game.options.compositionTop, game.options.compositionOrder),
     );
+
+    /** The creature's name over its picture while the pointer is on it: at once, unlike the browser's own. */
+    let tip = $state<{ name: string; picture: DOMRect } | undefined>(undefined);
+    let tipElement = $state<HTMLDivElement | undefined>(undefined);
+    let tipAt = $state<{ left: number; top: number } | undefined>(undefined);
+    const MARGIN = 4;
+    const GAP = 6;
+
+    // Above the picture, centred, and moved in from the window's edges; below it when there is no room above.
+    $effect(() => {
+        if (!tip || !tipElement) {
+            tipAt = undefined;
+            return;
+        }
+        const { width, height } = tipElement.getBoundingClientRect();
+        const centre = tip.picture.left + tip.picture.width / 2;
+        const left = Math.min(Math.max(centre - width / 2, MARGIN), window.innerWidth - width - MARGIN);
+        const above = tip.picture.top - height - GAP;
+        tipAt = { left: Math.max(left, MARGIN), top: above >= MARGIN ? above : tip.picture.bottom + GAP };
+    });
 </script>
 
 <div class="composition">
@@ -51,9 +71,11 @@
                                     <img
                                         src={`assets/${creature.icon}.png`}
                                         alt={creature.name}
-                                        title={creature.name}
                                         width="32"
                                         height="32"
+                                        onpointerenter={(e) =>
+                                            (tip = { name: creature.name, picture: e.currentTarget.getBoundingClientRect() })}
+                                        onpointerleave={() => (tip = undefined)}
                                     />
                                 {:else}
                                     <span class="no-picture" title={creature.name}>{creature.name}</span>
@@ -69,6 +91,18 @@
             </section>
         {/each}
     </div>
+    {#if tip}
+        <div
+            class="tip"
+            role="tooltip"
+            bind:this={tipElement}
+            style:left={`${tipAt?.left ?? 0}px`}
+            style:top={`${tipAt?.top ?? 0}px`}
+            style:visibility={tipAt ? "visible" : "hidden"}
+        >
+            {tip.name}
+        </div>
+    {/if}
 </div>
 
 <style>
@@ -148,7 +182,7 @@
         display: flex;
         min-width: 0;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         font-size: 13px;
         color: var(--text);
     }
@@ -176,11 +210,25 @@
         color: var(--text-muted);
     }
 
+    /* Right after its picture, so it reads as that player's and not the next column's. */
     .count {
         flex: none;
-        margin-left: auto;
-        text-align: right;
         font-variant-numeric: tabular-nums;
+    }
+
+    /* As the charts' tooltips: the page's surface, border and text colours. Placed by the script. */
+    .tip {
+        position: fixed;
+        z-index: 10;
+        padding: 4px 8px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: 1px 2px 10px rgba(0, 0, 0, 0.2);
+        font-size: 13px;
+        white-space: nowrap;
+        pointer-events: none;
     }
 
     .strength {

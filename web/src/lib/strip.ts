@@ -1,6 +1,6 @@
 // The Kingdom army strength strip of Army composition: a small line chart to choose the day by.
 
-import { playerValues, visiblePlayers } from "./chart";
+import { ELIMINATION_LINE_STYLE, playerValues, visiblePlayers } from "./chart";
 import { axisLabel } from "./format";
 import type { XAxisMode } from "./options";
 import type { ChartTheme } from "./theme.svelte";
@@ -12,6 +12,9 @@ export const STRIP_STAT = "armyStrength";
 /** The ID of the series that carries the line on the day shown. */
 export const DAY_LINE_ID = "day";
 
+/** The ID of the series that carries the lines on the days players are out of the game. */
+export const VANQUISHED_ID = "vanquished";
+
 /** The ECharts option for the strip: a line per shown player, and a line on the day shown. */
 export function strengthStripOption(
     dataset: Dataset,
@@ -20,7 +23,8 @@ export function strengthStripOption(
     xAxis: XAxisMode,
     theme: ChartTheme,
 ) {
-    const series: object[] = visiblePlayers(dataset, hidden).map((player) => ({
+    const players = visiblePlayers(dataset, hidden);
+    const series: object[] = players.map((player) => ({
         id: player.id,
         type: "line",
         data: playerValues(dataset, player, STRIP_STAT),
@@ -33,6 +37,20 @@ export function strengthStripOption(
         lineStyle: { width: 1.5 },
         silent: true,
     }));
+    // A dashed line on the day each shown player is out, as in the charts, with no label.
+    const out = players.flatMap((player) => {
+        const at = dataset.days.findIndex((d) => d.day === player.eliminatedDay);
+        return at < 0 ? [] : [{ xAxis: at, lineStyle: { ...ELIMINATION_LINE_STYLE, color: player.color } }];
+    });
+    if (out.length > 0) {
+        series.push({
+            id: VANQUISHED_ID,
+            type: "line",
+            data: [],
+            silent: true,
+            markLine: { silent: true, symbol: "none", animation: false, label: { show: false }, data: out },
+        });
+    }
     // The day shown, on a series of its own so it is there whoever is hidden.
     series.push({
         id: DAY_LINE_ID,

@@ -3,7 +3,7 @@
     import { dayText, nearestSavedDay, savedDays, stepDay } from "../lib/composition";
     import { echarts } from "../lib/echarts";
     import { game } from "../lib/game.svelte";
-    import { DAY_LINE_ID, strengthStripOption } from "../lib/strip";
+    import { DAY_LINE_ID, VANQUISHED_ID, strengthStripOption } from "../lib/strip";
     import { theme } from "../lib/theme.svelte";
     import type { Dataset } from "../lib/wasm/pkg/h3wasm";
 
@@ -39,7 +39,7 @@
         drawn = {
             series: series
                 .map((s) => s.id)
-                .filter((id) => id !== DAY_LINE_ID)
+                .filter((id) => id !== DAY_LINE_ID && id !== VANQUISHED_ID)
                 .join(","),
             dayLine: String(series.find((s) => s.id === DAY_LINE_ID)?.markLine?.data?.[0]?.xAxis ?? ""),
         };
