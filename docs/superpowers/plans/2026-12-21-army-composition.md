@@ -305,8 +305,8 @@ heading. Tasks 5 to 7 build it on top of Tasks 1 to 4. Same rules, same port
 ### Revision constraints
 
 - Labels, exactly: "Show" with "Top 3", "Top 7", "Top 10", "Top 15", "Top 20", "All"; "Order by"
-  with "Best creature", "Highest total value". Defaults: Top 7, Best creature.
-- "Highest total value": count × `value`, highest first; a stable sort of the Best creature
+  with "Best creature", "Highest value". Defaults: Top 7, Best creature.
+- "Highest value": count × `value`, highest first; a stable sort of the Best creature
   list, so ties keep that order. "and N more" (N = types left out) only when the list is cut.
 - Both choices live in `ChartOptions` (remembered and cleaned like the others). Changing either
   must not reset the day shown.
@@ -391,7 +391,7 @@ strength: `data-testid="composition-strength-<playerId>"`.
   matter:
   - Default Top 7: Red shows 7 rows and "and 7 more"; choosing All shows 14 and no more-line;
     choosing Top 3 then reloading keeps Top 3.
-  - Order by "Highest total value" changes Red's first row to the creature with the largest
+  - Order by "Highest value" changes Red's first row to the creature with the largest
     count × value.
   - Each heading shows the strength, equal to the Kingdom army strength chart's value that day.
   - Clicking near the left edge of the strip shows the first saved day; dragging from left to

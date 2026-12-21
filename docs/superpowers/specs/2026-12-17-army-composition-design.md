@@ -43,7 +43,7 @@ and 9 more  and 4 more
 - **Order by**, a dropdown:
   - **"Best creature"** (the default): by the creature's AI value per creature, highest first;
     then by count, highest first.
-  - **"Highest total value"**: by count × AI value per creature, highest first; ties keep the
+  - **"Highest value"**: by count × AI value per creature, highest first; ties keep the
     Best creature order.
 - **Show**, a dropdown: "Top 3", "Top 7" (the default), "Top 10", "Top 15", "Top 20" and "All".
   A player with more creature types than shown gets a last line "and N more".
@@ -133,7 +133,7 @@ and 9 more  and 4 more
 ## Revised after the first review (2026-12-21)
 
 The user looked at the first build and asked for: a Show dropdown (top 3, 7, 10, 15, 20 or all,
-default 7), an Order by dropdown ("Best creature", the default, or "Highest total value"), a way
+default 7), an Order by dropdown ("Best creature", the default, or "Highest value"), a way
 to drag through the days, and Kingdom army strength alongside. The player chips at the top of the
 page already choose the players, so this view has no player checkboxes of its own. The sections
 above describe the revised view.
