@@ -120,3 +120,39 @@ fn no_creature_twice() {
         }
     }
 }
+
+#[test]
+fn stacks_of_one_creature_are_added_up() {
+    // Pink's 1234 Sea Dogs are split into two stacks of 617 in the day 2 save.
+    let path = data_dir("creatures").join("[hotseat] 112.GM8");
+    let pink = counts(&path, 7);
+    let sea_dogs: Vec<u32> = pink
+        .iter()
+        .filter(|(c, _)| *c == Creature::SEA_DOG)
+        .map(|(_, count)| *count)
+        .collect();
+    assert_eq!(sea_dogs, vec![1234]);
+}
+
+#[test]
+fn of_equal_value_the_larger_count_comes_first() {
+    // Centaur Captain and Dwarf are both worth 138. Blue has 1 Centaur Captain (ID 15) and
+    // 2 Dwarves (ID 16): the count decides, not the ID.
+    let path = data_dir("creatures").join("[hotseat] 111.GM8");
+    let blue = counts(&path, 1);
+    let at = |creature| blue.iter().position(|(c, _)| *c == creature).unwrap();
+    assert_eq!(blue[at(Creature::DWARF)], (Creature::DWARF, 2));
+    assert_eq!(blue[at(Creature::CENTAUR_CAPTAIN)], (Creature::CENTAUR_CAPTAIN, 1));
+    assert_eq!(at(Creature::CENTAUR_CAPTAIN), at(Creature::DWARF) + 1);
+}
+
+#[test]
+fn of_equal_value_and_count_the_lower_id_comes_first() {
+    // Halfling (ID 138) and Oceanid (ID 154) are both worth 75, and Pink has one of each.
+    let path = data_dir("creatures").join("[hotseat] 111.GM8");
+    let pink = counts(&path, 7);
+    let at = |creature| pink.iter().position(|(c, _)| *c == creature).unwrap();
+    assert_eq!(pink[at(Creature::HALFLING)], (Creature::HALFLING, 1));
+    assert_eq!(pink[at(Creature::OCEANID)], (Creature::OCEANID, 1));
+    assert_eq!(at(Creature::OCEANID), at(Creature::HALFLING) + 1);
+}

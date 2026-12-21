@@ -1244,3 +1244,52 @@ fn a_player_without_creatures_has_an_empty_list() {
     let dataset = builder.finish().unwrap();
     assert_eq!(player(&dataset, "red").creatures, vec![Some(vec![])]);
 }
+
+#[test]
+fn creatures_are_null_on_days_without_a_save() {
+    // Every other save of the long game: a day without a save between each two.
+    let mut names: Vec<String> = std::fs::read_dir(test_data("long_game"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|n| n.contains(".GM"))
+        .collect();
+    names.sort();
+    let names: Vec<&str> = names.iter().step_by(2).map(String::as_str).collect();
+    let dataset = dataset_from("long_game", &names).unwrap();
+    assert!(dataset.days.iter().any(|d| d.file.is_none()), "some days have no save");
+    for p in &dataset.players {
+        for (day, creatures) in dataset.days.iter().zip(&p.creatures) {
+            let out = p.eliminated_day.is_some_and(|out| day.day >= out);
+            assert_eq!(
+                creatures.is_some(),
+                day.file.is_some() && !out,
+                "{} on day {}",
+                p.id,
+                day.day
+            );
+        }
+    }
+}
+
+#[test]
+fn creatures_are_null_before_the_player_is_in_the_game() {
+    // No save in test_data has a player who joins after the first day, so Red is taken out of
+    // the first save: its heroes and towns have no owner there.
+    let mut first = h3save::SaveFile::read(test_data("creatures").join("[hotseat] 111.GM8")).unwrap();
+    for hero in first.heroes.iter_mut().filter(|h| h.player == 0) {
+        hero.player = 0xFF;
+    }
+    for town in first.towns.iter_mut().filter(|t| t.owner == 0) {
+        town.owner = 0xFF;
+    }
+    let second = h3save::SaveFile::read(test_data("creatures").join("[hotseat] 112.GM8")).unwrap();
+    let mut builder = Builder::new();
+    builder.add_save("first", &first);
+    builder.add_save("second", &second);
+    let dataset = builder.finish().unwrap();
+    let red = player(&dataset, "red");
+    assert_eq!(red.eliminated_day, None);
+    assert_eq!(red.creatures.len(), 2);
+    assert_eq!(red.creatures[0], None);
+    assert_eq!(red.creatures[1].as_ref().map(Vec::len), Some(14));
+}
