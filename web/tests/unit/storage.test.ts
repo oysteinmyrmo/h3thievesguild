@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_HANDICAP_INPUTS } from "../../src/lib/handicap";
 import { DEFAULT_OPTIONS, cleanOptions } from "../../src/lib/options";
 import { RESOURCE_IDS } from "../../src/lib/resources";
+import { DEFAULT_ARTIFACT_CLASSES } from "../../src/lib/artifacts";
 import {
     HANDICAP_KEY,
     OPTIONS_KEY,
@@ -94,13 +95,18 @@ describe("remembering the last game", () => {
 
 describe("remembering the chart options", () => {
     it("numbers the days on the x-axis until told otherwise", () => {
-        expect(DEFAULT_OPTIONS).toEqual({ xAxis: "day", chartType: "lines", resources: [...RESOURCE_IDS] });
+        expect(DEFAULT_OPTIONS).toEqual({
+            xAxis: "day",
+            chartType: "lines",
+            resources: [...RESOURCE_IDS],
+            artifactClasses: DEFAULT_ARTIFACT_CLASSES,
+        });
         expect(recallOptions()).toEqual(DEFAULT_OPTIONS);
     });
 
     it("stores and restores them, apart from the game", () => {
-        const options = { xAxis: "date", chartType: "share", resources: ["wood", "ore"] } as const;
-        expect(rememberOptions({ ...options, resources: [...options.resources] })).toBe(true);
+        const options = { xAxis: "date", chartType: "share", resources: ["wood", "ore"], artifactClasses: ["relic"] } as const;
+        expect(rememberOptions({ ...options, resources: [...options.resources], artifactClasses: [...options.artifactClasses] })).toBe(true);
         expect(recallOptions()).toEqual(options);
         forgetGame();
         expect(recallOptions()).toEqual(options);
@@ -113,7 +119,21 @@ describe("remembering the chart options", () => {
 
     it("ticks every resource for options stored before there were resources", () => {
         localStorage.setItem(OPTIONS_KEY, '{"xAxis":"date","chartType":"share"}');
-        expect(recallOptions()).toEqual({ xAxis: "date", chartType: "share", resources: [...RESOURCE_IDS] });
+        expect(recallOptions()).toEqual({ ...DEFAULT_OPTIONS, xAxis: "date", chartType: "share", resources: [...RESOURCE_IDS] });
+    });
+
+    it("ticks the default artifact classes for options stored before there were any", () => {
+        localStorage.setItem(OPTIONS_KEY, '{"xAxis":"date","chartType":"share","resources":["wood"]}');
+        expect(recallOptions()).toEqual({ xAxis: "date", chartType: "share", resources: ["wood"], artifactClasses: DEFAULT_ARTIFACT_CLASSES });
+    });
+
+    it("keeps only known artifact classes from the stored choice, in class order, and an empty choice empty", () => {
+        localStorage.setItem(OPTIONS_KEY, '{"artifactClasses":["scrolls","nope","minor"]}');
+        expect(recallOptions().artifactClasses).toEqual(["minor", "scrolls"]);
+        localStorage.setItem(OPTIONS_KEY, '{"artifactClasses":[]}');
+        expect(recallOptions().artifactClasses).toEqual([]);
+        localStorage.setItem(OPTIONS_KEY, '{"artifactClasses":"relic"}');
+        expect(recallOptions().artifactClasses).toEqual(DEFAULT_ARTIFACT_CLASSES);
     });
 
     it("keeps only known resources from the stored choice, and an empty choice empty", () => {
