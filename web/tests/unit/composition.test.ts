@@ -47,6 +47,19 @@ describe("Army composition", () => {
         expect(withArmyComposition(old)).toBe(old);
     });
 
+    it("is left out for a game remembered without creature values", () => {
+        // Lists remembered before each creature had its value cannot be ordered by Highest value.
+        const old = {
+            ...long,
+            players: long.players.map((p) => ({
+                ...p,
+                creatures: p.creatures.map((list) => list?.map(({ value: _, ...c }) => c as CreatureCount) ?? null),
+            })),
+        };
+        expect(old.players.some((p) => p.creatures.some((list) => list !== null && list.length > 0))).toBe(true);
+        expect(withArmyComposition(old)).toBe(old);
+    });
+
     it("follows the legend order and leaves out hidden players", () => {
         const last = long.days.length - 1;
         const ids = columns(long, last, new Set(["blue"]), {}, "all", "best").map((c) => c.id);

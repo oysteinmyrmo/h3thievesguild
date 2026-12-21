@@ -16,8 +16,12 @@ export const ARMY_COMPOSITION_ID = "armyComposition";
  * saves are loaded again. The data set given is not changed.
  */
 export function withArmyComposition(dataset: Dataset): Dataset {
-    // Remembered data comes from storage, whatever its type says.
-    if (dataset.players.some((p) => !Array.isArray(p.creatures))) {
+    // Remembered data comes from storage, whatever its type says. Lists remembered before
+    // each creature had its value cannot be ordered by it, so they count as missing too.
+    const usable = (p: Dataset["players"][number]) =>
+        Array.isArray(p.creatures) &&
+        p.creatures.every((list) => list === null || (Array.isArray(list) && list.every((c) => typeof c?.value === "number")));
+    if (!dataset.players.every(usable)) {
         return dataset;
     }
     const last = dataset.playerStats.map((s) => s.group).lastIndexOf("Army");
