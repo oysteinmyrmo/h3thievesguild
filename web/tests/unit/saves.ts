@@ -42,4 +42,8 @@ export const MAP_VISIBILITY = ["[hotseat] 111.GM5", "[hotseat] 112.GM5", "[hotse
 
 export const CREATURES = ["[hotseat] 111.GM8", "[hotseat] 112.GM8"].map((f) => save("creatures", f));
 
+export const ARTIFACTS = ["[hotseat] 111.GM8", "[hotseat] 112.GM8", "[hotseat] 113.GM8", "[hotseat] 114.GM8"].map((f) =>
+    save("artifacts", f),
+);
+
 export const RESOURCES = ["[hotseat] 111.GM8", "[hotseat] 112.GM8", "[hotseat] 113.GM5"].map((f) => save("resources", f));

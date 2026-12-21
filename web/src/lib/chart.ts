@@ -57,8 +57,13 @@ export function playerLabel(player: PlayerSeries, statId: string, dayIndex: numb
  */
 export function playerIcon(player: PlayerSeries, statId: string, dayIndex: number): string | null {
     const icon = player.icons?.[statId]?.[dayIndex];
-    // Names like "creatures/BlackDragon" only: the data set may come from the browser's storage.
-    return icon && /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/.test(icon) ? `assets/${icon}.png` : null;
+    // Names like "creatures/BlackDragon" or "artifacts/CapeOfVelocity.gif" only: the data set may
+    // come from the browser's storage. A name without an extension is a PNG.
+    const match = icon ? /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*(\.(gif|webp|png))?$/.exec(icon) : null;
+    if (!match) {
+        return null;
+    }
+    return match[2] ? `assets/${icon}` : `assets/${icon}.png`;
 }
 
 /** Statistics whose line is marked on each day its label changes: the main hero's. */

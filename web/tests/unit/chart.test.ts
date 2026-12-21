@@ -18,7 +18,7 @@ import {
 } from "../../src/lib/chart";
 import type { PlayerSeries } from "../../src/lib/wasm/pkg/h3wasm";
 import { RESOURCE_IDS, resourceIcon, withResourcesChart } from "../../src/lib/resources";
-import { CREATURES, MAP_VISIBILITY, RESOURCES, dataset } from "./saves";
+import { ARTIFACTS, CREATURES, MAP_VISIBILITY, RESOURCES, dataset } from "./saves";
 
 const theme = { text: "#111", muted: "#666", gridLine: "#ddd", missing: "rgba(0,0,0,0.1)", tooltipBackground: "#fff" };
 // Month-week-day labels, so the tests can tell days apart from counts.
@@ -408,9 +408,21 @@ describe("labels", () => {
         const odd = creatures.players.map((p) => ({ ...p, labels: { bestCreature: ["<b>&", null] } }));
         expect(tooltipHtml(creatures, "bestCreature", 0, odd)).toContain("<strong>&lt;b&gt;&amp;</strong>");
         const red = creatures.players[0]!;
-        for (const icon of ['x" onerror="alert(1)', "../secret", "https://example.com/x", "/abs", "a//b", ""]) {
+        const hostile = ['x" onerror="alert(1)', "../secret", "https://example.com/x", "/abs", "a//b", ""];
+        const withExtensions = ["../x.gif", 'x.gif" onerror="alert(1)', "a.gif.png", "x.exe", "x.", ".gif"];
+        for (const icon of [...hostile, ...withExtensions]) {
             expect(playerIcon({ ...red, icons: { bestCreature: [icon] } }, "bestCreature", 0), icon).toBeNull();
         }
+    });
+
+    it("use the picture's own extension when it has one", () => {
+        const red = creatures.players[0]!;
+        const icon = (name: string) => playerIcon({ ...red, icons: { bestArtifactMajor: [name] } }, "bestArtifactMajor", 0);
+        expect(icon("artifacts/CapeOfVelocity.gif")).toBe("assets/artifacts/CapeOfVelocity.gif");
+        expect(icon("artifacts/SpellScroll.webp")).toBe("assets/artifacts/SpellScroll.webp");
+        expect(icon("resources/wood.png")).toBe("assets/resources/wood.png");
+        // Creatures, and games remembered before, have names without one.
+        expect(icon("creatures/BlackDragon")).toBe("assets/creatures/BlackDragon.png");
     });
 
     it("go in parentheses after a value in the table", () => {
@@ -425,6 +437,24 @@ describe("labels", () => {
         for (const icon of icons) {
             const path = playerIcon({ ...creatures.players[0]!, icons: { bestCreature: [icon] } }, "bestCreature", 0)!;
             expect(existsSync(join(assets, path)), path).toBe(true);
+        }
+    });
+
+    it("name pictures that are in the site, for every artifact in the test saves", () => {
+        const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
+        const artifacts = dataset(ARTIFACTS);
+        const best = Object.keys(artifacts.players[0]!.icons).filter((id) => id.startsWith("bestArtifact"));
+        expect(best).toHaveLength(6);
+        const icons = new Set(
+            artifacts.players.flatMap((p) => best.flatMap((id) => p.icons[id] ?? [])).filter((i) => i !== null),
+        );
+        // Every class has a picture in these saves, the scroll among them.
+        expect(icons).toContain("artifacts/SpellScroll.webp");
+        expect(icons.size).toBeGreaterThan(20);
+        for (const icon of icons) {
+            const path = playerIcon({ ...artifacts.players[0]!, icons: { x: [icon] } }, "x", 0);
+            expect(path, icon).not.toBeNull();
+            expect(existsSync(join(assets, path!)), path!).toBe(true);
         }
     });
 });
