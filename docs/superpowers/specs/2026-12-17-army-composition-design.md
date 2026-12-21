@@ -35,8 +35,8 @@ and 9 more  and 4 more
   the name in the normal text colour (readable in both themes), and the player's Kingdom army
   strength on that day, as the Kingdom army strength chart gives it.
 - **Each row** is one creature type the player has that day: its picture and count, the counts
-  of all the player's heroes and town garrisons added up. The creature's name shows when the
-  pointer rests on the picture, and is the picture's text for screen readers. A creature with no
+  of all the player's heroes and town garrisons added up. The creature's name shows at once when
+  the pointer is on the picture, and the count sits right after the picture, and is the picture's text for screen readers. A creature with no
   picture shows its name in place of the picture.
 - **Narrow columns:** about 100 px each, so eight players fit side by side on a laptop screen;
   the heading is two lines, the dot and name, then the Kingdom army strength.
@@ -52,8 +52,9 @@ and 9 more  and 4 more
 - **Vanquished:** from the day a player is out of the game, the column shows "Vanquished".
 - A player in the game with no creatures shows an empty column with "No creatures".
 - **The Kingdom army strength strip**, about 150 px tall, above the columns: a line per shown
-  player, the same values as the Kingdom army strength chart, and a vertical line on the day
-  shown. Clicking or dragging along it chooses the day, and the columns follow while dragging.
+  player, the same values as the Kingdom army strength chart, a dashed line in the player's
+  colour on the day each player is vanquished (as in the charts, without the label), and a
+  vertical line on the day shown. Clicking or dragging along it chooses the day, and the columns follow while dragging.
   With the strip focused, the left and right arrow keys step to the previous and next saved day
   (and do not change the chart). Days without a save are gaps in the lines and are never chosen.
 - **The day stepper** under the strip: Previous day and Next day, starting on the last day; days
