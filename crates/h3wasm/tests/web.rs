@@ -199,13 +199,13 @@ fn handicap_gives_plain_objects() {
     assert_eq!(players.length(), 3);
     let red = players.get(0);
     assert!(red.is_instance_of::<Object>() && !red.is_instance_of::<Map>());
-    assert_eq!(get(&get(&red, "resources"), "gold").as_f64(), Some(6999.0));
+    assert_eq!(get(&get(&red, "resources"), "gold").as_f64(), Some(7000.0));
     assert_eq!(get(&red, "marketplace").as_bool(), Some(true));
     let transfers: Array = get(&js, "transfers").dyn_into().unwrap();
     let first: Value = serde_wasm_bindgen::from_value(transfers.get(0)).unwrap();
     assert_eq!(
         normalize(first),
-        normalize(serde_json::json!({ "from": 0, "to": 1, "amounts": { "gold": 1, "normal": 1, "magic": 1 } }))
+        normalize(serde_json::json!({ "from": 2, "to": 1, "amounts": { "gold": 5320, "normal": 11, "magic": 12 } }))
     );
 }
 

@@ -177,7 +177,7 @@ describe("player names in the results", () => {
 });
 
 describe("calculating", () => {
-    it("matches the C++ tool, 1-unit transfer and all", () => {
+    it("gives exact shares, with only Tan's transfer", () => {
         initWasm();
         const given = inputs();
         given.players[0]!.handicap = 6;
@@ -186,8 +186,13 @@ describe("calculating", () => {
         given.players[3]!.handicap = 7; // Not playing, so not counted.
         const result = calculateHandicap(given);
         expect(result.players).toHaveLength(3);
-        expect(result.players[0]!.resources).toEqual({ gold: 6999, normal: 14, magic: 15 });
-        expect(result.transfers[0]).toEqual({ from: 0, to: 1, amounts: { gold: 1, normal: 1, magic: 1 } });
+        expect(result.players.map((p) => p.resources)).toEqual([
+            { gold: 7000, normal: 15, magic: 16 },
+            { gold: 12320, normal: 26, magic: 28 },
+            { gold: 1680, normal: 4, magic: 4 },
+        ]);
+        // The C++ tool also has Red send Blue 1 of each, from float error.
+        expect(result.transfers).toEqual([{ from: 2, to: 1, amounts: { gold: 5320, normal: 11, magic: 12 } }]);
     });
 
     it("cuts a player's start by their in-game handicap", () => {

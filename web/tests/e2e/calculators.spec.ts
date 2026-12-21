@@ -58,19 +58,16 @@ test("the defaults are Expert and three players, with no marketplace and no tran
     await expect(page.locator("[data-testid^=transfer-]")).toHaveCount(0);
 });
 
-test("handicaps give the C++ tool's results and transfers", async ({ page }) => {
+test("handicaps give exact shares, with only Tan's transfer", async ({ page }) => {
     await openHandicap(page);
     await setHandicaps(page, [6, 2, 10]);
-    await expect(page.getByTestId("result-0")).toContainText("6999 gold");
+    await expect(page.getByTestId("result-0")).toContainText("7000 gold");
     await expect(page.getByTestId("result-0")).toContainText("Day 1 marketplace: Yes");
-    // Red's 1-unit transfer from rounding, which phase 2 removes, and Tan's real one.
-    await expect(page.getByTestId("transfer-0-1")).toHaveText(
-        "Transfer to Blue (Player 2): 1 gold, 1 normal resource, 1 magic resource",
-    );
+    // No 1-unit transfer from Red, as the C++ tool's float error gives: only Tan's.
     await expect(page.getByTestId("transfer-2-1")).toHaveText(
         "Transfer to Blue (Player 2): 5320 gold, 11 normal resource, 12 magic resource",
     );
-    await expect(page.locator("[data-testid^=transfer-]")).toHaveCount(2);
+    await expect(page.locator("[data-testid^=transfer-]")).toHaveCount(1);
 });
 
 test("an in-game handicap cuts the player's start", async ({ page }) => {

@@ -13,7 +13,7 @@
 //!     in_game_handicaps: vec![InGameHandicap::None; 3],
 //! };
 //! let result = calculate(&input)?;
-//! assert_eq!(result.players[0].resources.gold, 6999);
+//! assert_eq!(result.players[0].resources.gold, 7000);
 //! # Ok::<(), h3calc::HandicapError>(())
 //! ```
 
