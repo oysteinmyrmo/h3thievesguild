@@ -154,7 +154,7 @@ describe("remembering the chart options", () => {
 
     it("labels the Army composition choices as the game would", () => {
         expect(COMPOSITION_TOPS.map((t) => t.label)).toEqual(["Top 3", "Top 7", "Top 10", "Top 15", "Top 20", "All"]);
-        expect(COMPOSITION_ORDERS.map((o) => o.label)).toEqual(["Best creature", "Highest total value"]);
+        expect(COMPOSITION_ORDERS.map((o) => o.label)).toEqual(["Best creature", "Highest value"]);
     });
 
     it("falls back to the default for anything not valid", () => {

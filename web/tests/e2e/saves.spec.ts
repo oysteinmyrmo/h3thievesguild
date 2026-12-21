@@ -699,7 +699,7 @@ test("Army composition shows the top creatures, in the order chosen, and remembe
     const show = page.getByTestId("composition-top");
     const order = page.getByTestId("composition-order");
     await expect(show.locator("option")).toHaveText(["Top 3", "Top 7", "Top 10", "Top 15", "Top 20", "All"]);
-    await expect(order.locator("option")).toHaveText(["Best creature", "Highest total value"]);
+    await expect(order.locator("option")).toHaveText(["Best creature", "Highest value"]);
     await expect(show).toHaveValue("7");
     await expect(order).toHaveValue("best");
     await expect(page.getByText("Show", { exact: true })).toBeVisible();
@@ -708,10 +708,10 @@ test("Army composition shows the top creatures, in the order chosen, and remembe
     await show.selectOption({ label: "All" });
     await expect(red.locator("li")).toHaveCount(14);
     await expect(page.getByTestId("composition-more-red")).toHaveCount(0);
-    // By total value, Pink's 1,234 Sea Dogs come before her 2 Azure Dragons.
+    // By Highest value (count × value per creature), Pink's 1,234 Sea Dogs come before her 2 Azure Dragons.
     const pink = page.getByTestId("composition-pink").locator("li");
     await expect(pink.first()).toContainText("Azure Dragon");
-    await order.selectOption({ label: "Highest total value" });
+    await order.selectOption({ label: "Highest value" });
     await expect(pink.first()).toContainText("Sea Dog");
     await expect(pink.first()).toContainText("1,234");
     // Changing either leaves the day where it was.

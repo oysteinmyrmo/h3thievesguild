@@ -35,7 +35,7 @@ export type CompositionOrder = "best" | "total";
 
 export const COMPOSITION_ORDERS: readonly { value: CompositionOrder; label: string }[] = [
     { value: "best", label: "Best creature" },
-    { value: "total", label: "Highest total value" },
+    { value: "total", label: "Highest value" },
 ];
 
 export interface ChartOptions {
