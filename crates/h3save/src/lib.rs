@@ -45,7 +45,9 @@ pub mod stats;
 pub mod town;
 pub mod visibility;
 
-pub use artifacts::{Artifact, ArtifactClass, ArtifactDetails, ArtifactEntry, ArtifactSlot, ArtifactSlotType};
+pub use artifacts::{
+    Artifact, ArtifactClass, ArtifactDetails, ArtifactEntry, ArtifactGroup, ArtifactSlot, ArtifactSlotType,
+};
 pub use creatures::Creature;
 pub use date::Date;
 pub use hero::{Hero, Orientation};

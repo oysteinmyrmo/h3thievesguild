@@ -1,6 +1,7 @@
 // Generated from the homm3tools C++ sources. Edit by hand from here on.
 
 use crate::id_type;
+use crate::spells::Spell;
 
 id_type! {
     /// An artifact ID as stored in the save files.
@@ -87,12 +88,12 @@ id_type! {
         COLLAR_OF_CONJURING = 76 => "CollarOfConjuring",
         RING_OF_CONJURING = 77 => "RingOfConjuring",
         CAPE_OF_CONJURING = 78 => "CapeOfConjuring",
-        ORB_OF_FIRMAMENT = 79 => "OrbOfFirmament",
+        ORB_OF_THE_FIRMAMENT = 79 => "OrbOfTheFirmament",
         ORB_OF_SILT = 80 => "OrbOfSilt",
         ORB_OF_TEMPESTUOUS_FIRE = 81 => "OrbOfTempestuousFire",
         ORB_OF_DRIVING_RAIN = 82 => "OrbOfDrivingRain",
         RECANTERS_CLOAK = 83 => "RecantersCloak",
-        SPIRIT_OF_OPRESSION = 84 => "SpiritOfOpression",
+        SPIRIT_OF_OPPRESSION = 84 => "SpiritOfOppression",
         HOURGLASS_OF_THE_EVIL_HOUR = 85 => "HourglassOfTheEvilHour",
         TOME_OF_FIRE_MAGIC = 86 => "TomeOfFireMagic",
         TOME_OF_AIR_MAGIC = 87 => "TomeOfAirMagic",
@@ -104,7 +105,7 @@ id_type! {
         ORB_OF_VULNERABILITY = 93 => "OrbOfVulnerability",
         RING_OF_VITALITY = 94 => "RingOfVitality",
         RING_OF_LIFE = 95 => "RingOfLife",
-        VIAL_OF_LIFEBLOOED = 96 => "VialOfLifeblooed",
+        VIAL_OF_LIFEBLOOD = 96 => "VialOfLifeblood",
         NECKLACE_OF_SWIFTNESS = 97 => "NecklaceOfSwiftness",
         BOOTS_OF_SPEED = 98 => "BootsOfSpeed",
         CAPE_OF_VELOCITY = 99 => "CapeOfVelocity",
@@ -336,7 +337,7 @@ impl ArtifactDetails {
 }
 
 impl Artifact {
-    /// Class, slot type and cost, from <https://heroes.thelazy.net/index.php/List_of_artifacts_(HotA)>.
+    /// Class, slot type and cost, from <https://heroes.thelazy.net/index.php/List_of_artifacts>.
     #[must_use]
     #[expect(
         clippy::match_same_arms,
@@ -374,7 +375,6 @@ impl Artifact {
             Artifact::SEA_CAPTAINS_HAT => (C::Relic, S::Helm, 15000),
             Artifact::HELM_OF_HEAVENLY_ENLIGHTENMENT => (C::Relic, S::Helm, 24000),
             Artifact::SPELLBINDERS_HAT => (C::Relic, S::Helm, 30000),
-            Artifact::ADMIRALS_HAT => (C::Relic, S::Helm, 25000),
             Artifact::CROWN_OF_THE_FIVE_SEAS => (C::Major, S::Helm, 7000),
             Artifact::SHIELD_OF_THE_DWARVEN_LORDS => (C::Treasure, S::Shield, 2000),
             Artifact::SHIELD_OF_THE_YAWNING_DEAD => (C::Minor, S::Shield, 3000),
@@ -389,7 +389,7 @@ impl Artifact {
             Artifact::TALISMAN_OF_MANA => (C::Treasure, S::Misc, 1000),
             Artifact::MYSTIC_ORB_OF_MANA => (C::Treasure, S::Misc, 1500),
             Artifact::ORB_OF_SILT => (C::Major, S::Misc, 6000),
-            Artifact::ORB_OF_FIRMAMENT => (C::Major, S::Misc, 6000),
+            Artifact::ORB_OF_THE_FIRMAMENT => (C::Major, S::Misc, 6000),
             Artifact::ORB_OF_DRIVING_RAIN => (C::Major, S::Misc, 6000),
             Artifact::ORB_OF_TEMPESTUOUS_FIRE => (C::Major, S::Misc, 6000),
             Artifact::TOME_OF_EARTH_MAGIC => (C::Relic, S::Misc, 20000),
@@ -409,14 +409,14 @@ impl Artifact {
             Artifact::GLYPH_OF_GALLANTRY => (C::Treasure, S::Misc, 1000),
             Artifact::CREST_OF_VALOR => (C::Treasure, S::Misc, 1000),
             Artifact::BADGE_OF_COURAGE => (C::Treasure, S::Misc, 1000),
-            Artifact::SPIRIT_OF_OPRESSION => (C::Treasure, S::Misc, 2000),
+            Artifact::SPIRIT_OF_OPPRESSION => (C::Treasure, S::Misc, 2000),
             Artifact::SPYGLASS => (C::Treasure, S::Misc, 1000),
             Artifact::SPECULUM => (C::Treasure, S::Misc, 1000),
             Artifact::GOLDEN_BOW => (C::Major, S::Misc, 8000),
             Artifact::BOW_OF_ELVEN_CHERRY_WOOD => (C::Treasure, S::Misc, 2000),
             Artifact::BOWSTRING_OF_THE_UNICORNS_MANE => (C::Minor, S::Misc, 4000),
             Artifact::ANGEL_FEATHER_ARROWS => (C::Major, S::Misc, 6000),
-            Artifact::VIAL_OF_LIFEBLOOED => (C::Major, S::Misc, 10000),
+            Artifact::VIAL_OF_LIFEBLOOD => (C::Major, S::Misc, 10000),
             Artifact::ENDLESS_PURSE_OF_GOLD => (C::Major, S::Misc, 5000),
             Artifact::ENDLESS_BAG_OF_GOLD => (C::Major, S::Misc, 7500),
             Artifact::ENDLESS_SACK_OF_GOLD => (C::Relic, S::Misc, 10000),
@@ -441,7 +441,7 @@ impl Artifact {
             Artifact::PENDANT_OF_LIFE => (C::Treasure, S::Neck, 2500),
             Artifact::PENDANT_OF_DEATH => (C::Treasure, S::Neck, 2500),
             Artifact::PENDANT_OF_TOTAL_RECALL => (C::Treasure, S::Neck, 3000),
-            Artifact::PENDANT_OF_HOLINESS => (C::Treasure, S::Neck, 5000),
+            Artifact::PENDANT_OF_HOLINESS => (C::Treasure, S::Neck, 1000),
             Artifact::PENDANT_OF_SECOND_SIGHT => (C::Major, S::Neck, 5000),
             Artifact::PENDANT_OF_NEGATIVITY => (C::Major, S::Neck, 5000),
             Artifact::COLLAR_OF_CONJURING => (C::Treasure, S::Neck, 500),
@@ -468,7 +468,7 @@ impl Artifact {
             Artifact::STILL_EYE_OF_THE_DRAGON => (C::Treasure, S::Ring, 2000),
             Artifact::QUIET_EYE_OF_THE_DRAGON => (C::Treasure, S::Ring, 2000),
             Artifact::EQUESTRIANS_GLOVES => (C::Minor, S::Ring, 3000),
-            Artifact::DIPLOMATS_RING => (C::Minor, S::Ring, 5000),
+            Artifact::DIPLOMATS_RING => (C::Major, S::Ring, 5000),
             Artifact::RING_OF_THE_WAYFARER => (C::Major, S::Ring, 5000),
             Artifact::RING_OF_VITALITY => (C::Treasure, S::Ring, 5000),
             Artifact::RING_OF_LIFE => (C::Minor, S::Ring, 5000),
@@ -490,8 +490,7 @@ impl Artifact {
             Artifact::SLEEPKEEPER => (C::Relic, S::Misc, 50000),
             Artifact::CLOAK_OF_THE_UNDEAD_KING => (C::Combination, S::Combination, 12000),
             Artifact::DIPLOMATS_CLOAK => (C::Combination, S::Combination, 15000),
-            // The C++ table also lists Admiral's Hat as a combination artifact. A C++ map keeps
-            // the first entry, Relic, so that is the one kept here.
+            Artifact::ADMIRALS_HAT => (C::Combination, S::Combination, 25000),
             Artifact::WIZARDS_WELL => (C::Combination, S::Combination, 3000),
             Artifact::BOW_OF_THE_SHARPSHOOTER => (C::Combination, S::Combination, 12000),
             Artifact::ELIXIR_OF_LIFE => (C::Combination, S::Combination, 20000),
@@ -516,6 +515,205 @@ impl Artifact {
         };
         Some(ArtifactDetails { class, slot_type, cost })
     }
+
+    /// The name shown in the game, from the Class section of
+    /// <https://heroes.thelazy.net/index.php/Artifact>, or `None` for `NONE` and unknown IDs.
+    #[must_use]
+    #[expect(clippy::too_many_lines, reason = "a data table: one row per artifact")]
+    pub fn display_name(self) -> Option<&'static str> {
+        let name = match self {
+            Artifact::SPELL_BOOK => "Spell book",
+            Artifact::SPELL_SCROLL => "Spell scroll",
+            Artifact::GRAIL => "Grail",
+            Artifact::CATAPULT => "Catapult",
+            Artifact::BALLISTA => "Ballista",
+            Artifact::AMMO_CART => "Ammo cart",
+            Artifact::FIRST_AID_TENT => "First aid tent",
+            Artifact::CENTAURS_AXE => "Centaur's Axe",
+            Artifact::BLACKSHARD_OF_THE_DEAD_KNIGHT => "Blackshard of the Dead Knight",
+            Artifact::GREATER_GNOLLS_FLAIL => "Greater Gnoll's Flail",
+            Artifact::OGRES_CLUB_OF_HAVOC => "Ogre's Club of Havoc",
+            Artifact::SWORD_OF_HELLFIRE => "Sword of Hellfire",
+            Artifact::TITANS_GLADIUS => "Titan's Gladius",
+            Artifact::SHIELD_OF_THE_DWARVEN_LORDS => "Shield of the Dwarven Lords",
+            Artifact::SHIELD_OF_THE_YAWNING_DEAD => "Shield of the Yawning Dead",
+            Artifact::BUCKLER_OF_THE_GNOLL_KING => "Buckler of the Gnoll King",
+            Artifact::TARG_OF_THE_RAMPAGING_OGRE => "Targ of the Rampaging Ogre",
+            Artifact::SHIELD_OF_THE_DAMNED => "Shield of the Damned",
+            Artifact::SENTINELS_SHIELD => "Sentinel's Shield",
+            Artifact::HELM_OF_THE_ALABASTER_UNICORN => "Helm of the Alabaster Unicorn",
+            Artifact::SKULL_HELMET => "Skull Helmet",
+            Artifact::HELM_OF_CHAOS => "Helm of Chaos",
+            Artifact::CROWN_OF_THE_SUPREME_MAGI => "Crown of the Supreme Magi",
+            Artifact::HELLSTORM_HELMET => "Hellstorm Helmet",
+            Artifact::THUNDER_HELMET => "Thunder Helmet",
+            Artifact::BREASTPLATE_OF_PETRIFIED_WOOD => "Breastplate of Petrified Wood",
+            Artifact::RIB_CAGE => "Rib Cage",
+            Artifact::SCALES_OF_THE_GREATER_BASILISK => "Scales of the Greater Basilisk",
+            Artifact::TUNIC_OF_THE_CYCLOPS_KING => "Tunic of the Cyclops King",
+            Artifact::BREASTPLATE_OF_BRIMSTONE => "Breastplate of Brimstone",
+            Artifact::TITANS_CUIRASS => "Titan's Cuirass",
+            Artifact::ARMOR_OF_WONDER => "Armor of Wonder",
+            Artifact::SANDALS_OF_THE_SAINT => "Sandals of the Saint",
+            Artifact::CELESTIAL_NECKLACE_OF_BLISS => "Celestial Necklace of Bliss",
+            Artifact::LIONS_SHIELD_OF_COURAGE => "Lion's Shield of Courage",
+            Artifact::SWORD_OF_JUDGEMENT => "Sword of Judgement",
+            Artifact::HELM_OF_HEAVENLY_ENLIGHTENMENT => "Helm of Heavenly Enlightenment",
+            Artifact::QUIET_EYE_OF_THE_DRAGON => "Quiet Eye of the Dragon",
+            Artifact::RED_DRAGON_FLAME_TONGUE => "Red Dragon Flame Tongue",
+            Artifact::DRAGON_SCALE_SHIELD => "Dragon Scale Shield",
+            Artifact::DRAGON_SCALE_ARMOR => "Dragon Scale Armor",
+            Artifact::DRAGONBONE_GREAVES => "Dragonbone Greaves",
+            Artifact::DRAGON_WING_TABARD => "Dragon Wing Tabard",
+            Artifact::NECKLACE_OF_DRAGONTEETH => "Necklace of Dragonteeth",
+            Artifact::CROWN_OF_DRAGON_TOOTH => "Crown of Dragontooth",
+            Artifact::STILL_EYE_OF_THE_DRAGON => "Still Eye of the Dragon",
+            Artifact::CLOVER_OF_FORTUNE => "Clover of Fortune",
+            Artifact::CARDS_OF_PROPHECY => "Cards of Prophecy",
+            Artifact::LADYBIRD_OF_LUCK => "Ladybird of Luck",
+            Artifact::BADGE_OF_COURAGE => "Badge of Courage",
+            Artifact::CREST_OF_VALOR => "Crest of Valor",
+            Artifact::GLYPH_OF_GALLANTRY => "Glyph of Gallantry",
+            Artifact::SPECULUM => "Speculum",
+            Artifact::SPYGLASS => "Spyglass",
+            Artifact::AMULET_OF_THE_UNDERTAKER => "Amulet of the Undertaker",
+            Artifact::VAMPIRES_COWL => "Vampire's Cowl",
+            Artifact::DEAD_MANS_BOOTS => "Dead Man's Boots",
+            Artifact::GARNITURE_OF_INTERFERENCE => "Garniture of Interference",
+            Artifact::SURCOAT_OF_COUNTERPOISE => "Surcoat of Counterpoise",
+            Artifact::BOOTS_OF_POLARITY => "Boots of Polarity",
+            Artifact::BOW_OF_ELVEN_CHERRY_WOOD => "Bow of Elven Cherrywood",
+            Artifact::BOWSTRING_OF_THE_UNICORNS_MANE => "Bowstring of the Unicorn's Mane",
+            Artifact::ANGEL_FEATHER_ARROWS => "Angel Feather Arrows",
+            Artifact::BIRD_OF_PERCEPTION => "Bird of Perception",
+            Artifact::STOIC_WATCHMAN => "Stoic Watchman",
+            Artifact::EMBLEM_OF_COGNIZANCE => "Emblem of Cognizance",
+            Artifact::STATESMANS_MEDAL => "Statesman's Medal",
+            Artifact::DIPLOMATS_RING => "Diplomat's Ring",
+            Artifact::AMBASSADORS_SASH => "Ambassador's Sash",
+            Artifact::RING_OF_THE_WAYFARER => "Ring of the Wayfarer",
+            Artifact::EQUESTRIANS_GLOVES => "Equestrian's Gloves",
+            Artifact::NECKLACE_OF_OCEAN_GUIDANCE => "Necklace of Ocean Guidance",
+            Artifact::ANGEL_WINGS => "Angel Wings",
+            Artifact::CHARM_OF_MANA => "Charm of Mana",
+            Artifact::TALISMAN_OF_MANA => "Talisman of Mana",
+            Artifact::MYSTIC_ORB_OF_MANA => "Mystic Orb of Mana",
+            Artifact::COLLAR_OF_CONJURING => "Collar of Conjuring",
+            Artifact::RING_OF_CONJURING => "Ring of Conjuring",
+            Artifact::CAPE_OF_CONJURING => "Cape of Conjuring",
+            Artifact::ORB_OF_THE_FIRMAMENT => "Orb of the Firmament",
+            Artifact::ORB_OF_SILT => "Orb of Silt",
+            Artifact::ORB_OF_TEMPESTUOUS_FIRE => "Orb of Tempestuous Fire",
+            Artifact::ORB_OF_DRIVING_RAIN => "Orb of Driving Rain",
+            Artifact::RECANTERS_CLOAK => "Recanter's Cloak",
+            Artifact::SPIRIT_OF_OPPRESSION => "Spirit of Oppression",
+            Artifact::HOURGLASS_OF_THE_EVIL_HOUR => "Hourglass of the Evil Hour",
+            Artifact::TOME_OF_FIRE_MAGIC => "Tome of Fire Magic",
+            Artifact::TOME_OF_AIR_MAGIC => "Tome of Air Magic",
+            Artifact::TOME_OF_WATER_MAGIC => "Tome of Water Magic",
+            Artifact::TOME_OF_EARTH_MAGIC => "Tome of Earth Magic",
+            Artifact::BOOTS_OF_LEVITATION => "Boots of Levitation",
+            Artifact::GOLDEN_BOW => "Golden Bow",
+            Artifact::SPHERE_OF_PERMANENCE => "Sphere of Permanence",
+            Artifact::ORB_OF_VULNERABILITY => "Orb of Vulnerability",
+            Artifact::RING_OF_VITALITY => "Ring of Vitality",
+            Artifact::RING_OF_LIFE => "Ring of Life",
+            Artifact::VIAL_OF_LIFEBLOOD => "Vial of Lifeblood",
+            Artifact::NECKLACE_OF_SWIFTNESS => "Necklace of Swiftness",
+            Artifact::BOOTS_OF_SPEED => "Boots of Speed",
+            Artifact::CAPE_OF_VELOCITY => "Cape of Velocity",
+            Artifact::PENDANT_OF_DISPASSION => "Pendant of Dispassion",
+            Artifact::PENDANT_OF_SECOND_SIGHT => "Pendant of Second Sight",
+            Artifact::PENDANT_OF_HOLINESS => "Pendant of Holiness",
+            Artifact::PENDANT_OF_LIFE => "Pendant of Life",
+            Artifact::PENDANT_OF_DEATH => "Pendant of Death",
+            Artifact::PENDANT_OF_FREE_WILL => "Pendant of Free Will",
+            Artifact::PENDANT_OF_NEGATIVITY => "Pendant of Negativity",
+            Artifact::PENDANT_OF_TOTAL_RECALL => "Pendant of Total Recall",
+            Artifact::PENDANT_OF_COURAGE => "Pendant of Courage",
+            Artifact::EVERFLOWING_CRYSTAL_CLOAK => "Everflowing Crystal Cloak",
+            Artifact::RING_OF_INFINITE_GEMS => "Ring of Infinite Gems",
+            Artifact::EVERPOURING_VIAL_OF_MERCURY => "Everpouring Vial of Mercury",
+            Artifact::INEXHAUSTIBLE_CART_OF_ORE => "Inexhaustible Cart of Ore",
+            Artifact::EVERSMOKING_RING_OF_SULFUR => "Eversmoking Ring of Sulfur",
+            Artifact::INEXHAUSTIBLE_CART_OF_LUMBER => "Inexhaustible Cart of Lumber",
+            Artifact::ENDLESS_SACK_OF_GOLD => "Endless Sack of Gold",
+            Artifact::ENDLESS_BAG_OF_GOLD => "Endless Bag of Gold",
+            Artifact::ENDLESS_PURSE_OF_GOLD => "Endless Purse of Gold",
+            Artifact::LEGS_OF_LEGION => "Legs of Legion",
+            Artifact::LOINS_OF_LEGION => "Loins of Legion",
+            Artifact::TORSO_OF_LEGION => "Torso of Legion",
+            Artifact::ARMS_OF_LEGION => "Arms of Legion",
+            Artifact::HEAD_OF_LEGION => "Head of Legion",
+            Artifact::SEA_CAPTAINS_HAT => "Sea Captain's Hat",
+            Artifact::SPELLBINDERS_HAT => "Spellbinder's Hat",
+            Artifact::SHACKLES_OF_WAR => "Shackles of War",
+            Artifact::ORB_OF_INHIBITION => "Orb of Inhibition",
+            Artifact::VIAL_OF_DRAGON_BLOOD => "Vial of Dragon Blood",
+            Artifact::ARMAGEDDONS_BLADE => "Armageddon's Blade",
+            Artifact::ANGELIC_ALLIANCE => "Angelic Alliance",
+            Artifact::CLOAK_OF_THE_UNDEAD_KING => "Cloak of the Undead King",
+            Artifact::ELIXIR_OF_LIFE => "Elixir of Life",
+            Artifact::ARMOR_OF_THE_DAMNED => "Armor of the Damned",
+            Artifact::STATUE_OF_LEGION => "Statue of Legion",
+            Artifact::POWER_OF_THE_DRAGON_FATHER => "Power of the Dragon Father",
+            Artifact::TITANS_THUNDER => "Titan's Thunder",
+            Artifact::ADMIRALS_HAT => "Admiral's Hat",
+            Artifact::BOW_OF_THE_SHARPSHOOTER => "Bow of the Sharpshooter",
+            Artifact::WIZARDS_WELL => "Wizard's Well",
+            Artifact::RING_OF_THE_MAGI => "Ring of the Magi",
+            Artifact::CORNUCOPIA => "Cornucopia",
+            Artifact::DIPLOMATS_CLOAK => "Diplomat's Cloak",
+            Artifact::PENDANT_OF_REFLECTION => "Pendant of Reflection",
+            Artifact::IRONFIST_OF_THE_OGRE => "Ironfist of the Ogre",
+            Artifact::CANNON => "Cannon",
+            Artifact::TRIDENT_OF_DOMINION => "Trident of Dominion",
+            Artifact::SHIELD_OF_NAVAL_GLORY => "Shield of Naval Glory",
+            Artifact::ROYAL_ARMOR_OF_NIX => "Royal Armor of Nix",
+            Artifact::CROWN_OF_THE_FIVE_SEAS => "Crown of the Five Seas",
+            Artifact::WAYFARERS_BOOTS => "Wayfarer's Boots",
+            Artifact::RUNES_OF_IMMINENCY => "Runes of Imminency",
+            Artifact::DEMONS_HORSESHOE => "Demon's Horseshoe",
+            Artifact::SHAMANS_PUPPET => "Shaman's Puppet",
+            Artifact::HIDEOUS_MASK => "Hideous Mask",
+            Artifact::RING_OF_SUPPRESSION => "Ring of Suppression",
+            Artifact::PENDANT_OF_DOWNFALL => "Pendant of Downfall",
+            Artifact::RING_OF_OBLIVION => "Ring of Oblivion",
+            Artifact::CAPE_OF_SILENCE => "Cape of Silence",
+            Artifact::GOLDEN_GOOSE => "Golden Goose",
+            Artifact::HORN_OF_THE_ABYSS => "Horn of the Abyss",
+            Artifact::CHARM_OF_ECLIPSE => "Charm of Eclipse",
+            Artifact::SEAL_OF_SUNSET => "Seal of Sunset",
+            Artifact::PLATE_OF_DYING_LIGHT => "Plate of Dying Light",
+            Artifact::SLEEPKEEPER => "Sleepkeeper",
+            _ => return None,
+        };
+        Some(name)
+    }
+}
+
+/// The classes the artifact charts show, in the order they are listed. Spell scrolls have no
+/// class in the game, so they get one of their own here.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum ArtifactGroup {
+    Treasure,
+    Minor,
+    Major,
+    Relic,
+    Combination,
+    Scrolls,
+}
+
+impl ArtifactGroup {
+    /// Every group, in class order.
+    pub const ALL: [ArtifactGroup; 6] = [
+        ArtifactGroup::Treasure,
+        ArtifactGroup::Minor,
+        ArtifactGroup::Major,
+        ArtifactGroup::Relic,
+        ArtifactGroup::Combination,
+        ArtifactGroup::Scrolls,
+    ];
 }
 
 /// One artifact slot in a hero record.
@@ -539,5 +737,55 @@ impl ArtifactEntry {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.artifact == Artifact::NONE
+    }
+
+    /// The spell on a spell scroll, or `None` for anything else.
+    fn scroll_spell(self) -> Option<Spell> {
+        if self.artifact != Artifact::SPELL_SCROLL {
+            return None;
+        }
+        u8::try_from(self.scroll_spell_id).ok().map(Spell)
+    }
+
+    /// The group and value the artifact charts count this artifact under: a scroll by its
+    /// spell's level, anything else by its cost. `None` for what the charts leave out: war
+    /// machines, the spell book, the Grail, unknown artifacts and scrolls with unknown spells.
+    /// The slots a combination artifact blocks read as empty, so it counts once.
+    #[must_use]
+    pub fn chart_value(&self) -> Option<(ArtifactGroup, u32)> {
+        if self.artifact == Artifact::SPELL_SCROLL {
+            let spell = self.scroll_spell()?;
+            return spell.scroll_value().map(|value| (ArtifactGroup::Scrolls, value));
+        }
+        let details = self.artifact.details()?;
+        let group = match details.class {
+            ArtifactClass::Treasure => ArtifactGroup::Treasure,
+            ArtifactClass::Minor => ArtifactGroup::Minor,
+            ArtifactClass::Major => ArtifactGroup::Major,
+            ArtifactClass::Relic => ArtifactGroup::Relic,
+            ArtifactClass::Combination => ArtifactGroup::Combination,
+            ArtifactClass::Other => return None,
+        };
+        Some((group, details.cost))
+    }
+
+    /// The name the charts show: the artifact's, or "Spell scroll (Armageddon)" for a scroll.
+    #[must_use]
+    pub fn chart_name(&self) -> Option<String> {
+        if self.artifact == Artifact::SPELL_SCROLL {
+            let spell = self.scroll_spell()?.display_name()?;
+            return Some(format!("Spell scroll ({spell})"));
+        }
+        self.artifact.display_name().map(String::from)
+    }
+
+    /// The picture the charts show, under the site's assets, for anything the charts count.
+    #[must_use]
+    pub fn chart_icon(&self) -> Option<String> {
+        self.chart_value()?;
+        if self.artifact == Artifact::SPELL_SCROLL {
+            return Some("artifacts/SpellScroll.webp".to_owned());
+        }
+        self.artifact.name().map(|name| format!("artifacts/{name}.gif"))
     }
 }
