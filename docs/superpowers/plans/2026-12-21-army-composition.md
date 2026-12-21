@@ -459,3 +459,33 @@ sees".
 - [ ] **Step 4: Run the whole suite; all green.**
 - [ ] **Step 5: Commit** (one or two commits).
 - [ ] **Step 6: Stop for the visual review.**
+
+### Task 10: Final touches (after the fourth review)
+
+The user's last remarks:
+
+1. **Instant creature names.** The native `title` tooltip waits about a second. Replace it with
+   a tooltip of our own that shows at once when the pointer is on a picture (and on keyboard
+   focus is not needed: pictures are not focusable). Above the picture, in the look of the
+   chart tooltips (the page's tooltip colours in both themes), kept inside the window near the
+   edges. Keep `alt` as the name; drop `title` so two tooltips never show. The no-picture box
+   keeps showing its name as text. No `{@html}`.
+2. **Count next to its picture.** Today the count is right-aligned to the column's far edge, so
+   it reads as belonging to the next player. Put it straight after the picture, left-aligned,
+   with a small gap (about 6 px). Columns stay 84 px minimum.
+3. **Vanquished lines on the strip.** One dashed vertical line per player out of the game, on
+   the day they are out, in the player's colour: the same line style as `eliminationSeries` in
+   `chart.ts` (reuse it or its style, don't copy numbers by hand), but with no label. Players
+   hidden with the chips get no line, as in the main charts.
+
+- [ ] **Step 1: Failing tests:** unit (`strip.ts`): with `long_game`, a vanquished-line series
+  with one line per eliminated, shown player at its `eliminatedDay`, in the player's colour,
+  dashed, no label; hidden players left out. Browser: hovering Red's first picture shows a
+  tooltip "Archangel" within 100 ms (check it is visible right after `hover()`, without
+  waiting), and no element has `title` set to the name; the count's left edge is within 10 px
+  of the picture's right edge.
+- [ ] **Step 2: Run and see them fail.**
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run the whole suite; all green.**
+- [ ] **Step 5: Commit.**
+- [ ] **Step 6: Stop for the visual review.**
