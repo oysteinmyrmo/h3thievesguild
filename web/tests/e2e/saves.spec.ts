@@ -13,6 +13,8 @@ function save(folder: string, file: string, name = file) {
 
 const RESOURCES = [save("resources", "[hotseat] 111.GM8"), save("resources", "[hotseat] 112.GM8"), save("resources", "[hotseat] 113.GM5")];
 
+const ARTIFACTS = ["[hotseat] 111.GM8", "[hotseat] 112.GM8", "[hotseat] 113.GM8", "[hotseat] 114.GM8"].map((f) => save("artifacts", f));
+
 async function choose(page: Page, files: ReturnType<typeof save>[]) {
     await page.getByTestId("file-input").setInputFiles(files);
 }
@@ -26,6 +28,9 @@ const CATEGORY: Record<string, string> = {
     strongestHeroArmyValue: "Army",
     mainHeroArmyValue: "Army",
     mapExplored: "Map",
+    artifactValue: "Artifacts",
+    artifactCount: "Artifacts",
+    bestArtifact: "Artifacts",
     ...Object.fromEntries(
         ["heroes", "heroesOnMap", "totalHeroLevels", "highestHeroLevel", "totalExperience", "towns"].map((id) => [id, "Kingdom"]),
     ),
@@ -393,12 +398,12 @@ test("all charts download as PNG images in one ZIP file", async ({ page }) => {
     // Read the central directory: one PNG image per chart.
     const end = zip.length - 22;
     expect(zip.readUInt32LE(end)).toBe(0x06054b50);
-    // The six resources are one Resources chart; the two hero army charts are new; the 18
-    // artifact statistics, one chart each until the page combines them.
-    expect(zip.readUInt16LE(end + 10)).toBe(31);
+    // The six resources are one Resources chart; the two hero army charts are new; the three
+    // artifact charts each once.
+    expect(zip.readUInt16LE(end + 10)).toBe(16);
     let pos = zip.readUInt32LE(end + 16);
     const names: string[] = [];
-    for (let i = 0; i < 31; i++) {
+    for (let i = 0; i < 16; i++) {
         const nameLength = zip.readUInt16LE(pos + 28);
         const local = zip.readUInt32LE(pos + 42);
         names.push(zip.subarray(pos + 46, pos + 46 + nameLength).toString("utf8"));
@@ -410,7 +415,7 @@ test("all charts download as PNG images in one ZIP file", async ({ page }) => {
     expect(names).toContain("SaveGameTester_Resources - Kingdom army strength.png");
     expect(names).toContain("SaveGameTester_Resources - Best creature.png");
     expect(names).toContain("SaveGameTester_Resources - Main hero army strength.png");
-    expect(new Set(names).size).toBe(31);
+    expect(new Set(names).size).toBe(16);
     expect(names).toContain("SaveGameTester_Resources - Resources.png");
     expect(names).not.toContain("SaveGameTester_Resources - Wood.png");
     await expect(page.getByTestId("download-all")).toBeEnabled();
@@ -694,4 +699,63 @@ test("the Resources chart sums the ticked resources", async ({ page }) => {
     await page.goto("/#/saves/wood");
     await expect(page.getByTestId("chart-select")).toHaveValue("resources");
     await expect(page.getByTestId("table-resources")).toHaveCount(1);
+});
+
+test("the Artifacts category shows the ticked classes", async ({ page }) => {
+    await choose(page, ARTIFACTS);
+    const category = page.getByTestId("category-select");
+    await expect(category.locator("option")).toHaveText(["Economy", "Army", "Kingdom", "Artifacts", "Map"]);
+    await category.selectOption("Artifacts");
+    await expect(page).toHaveURL(/#\/saves\/artifactValue$/);
+    await expect(page.getByTestId("chart-select").locator("option")).toHaveText(["Artifact value", "Artifact count", "Best artifact"]);
+    await expect(page.getByTestId("chart-description")).toHaveText("Cost of the heroes' artifacts; scrolls by spell level.");
+
+    // Six boxes in class order, all ticked but Combination, without pictures.
+    const picker = page.getByRole("group", { name: "Artifact classes to show", exact: true });
+    await expect(picker.locator("label")).toHaveText(["Treasure", "Minor", "Major", "Relic", "Combination", "Spell scrolls"]);
+    await expect(picker.locator("img")).toHaveCount(0);
+    for (const id of ["treasure", "minor", "major", "relic", "scrolls"]) {
+        await expect(page.getByTestId(`artifact-class-${id}`)).toBeChecked();
+    }
+    await expect(page.getByTestId("artifact-class-combination")).not.toBeChecked();
+
+    // Red on day 2 (info.txt): treasure 5,000, minor 14,000, major 66,000, relic 6,000.
+    const redDay2 = page.getByTestId("table-artifactValue").locator("tbody tr").nth(1).locator("td").nth(0);
+    await expect(redDay2).toHaveText("91,000");
+    for (const id of ["treasure", "minor", "major", "scrolls"]) {
+        await page.getByTestId(`artifact-class-${id}`).uncheck();
+    }
+    await expect(redDay2).toHaveText("6,000");
+
+    // After ticking a box, the arrow keys still step through the charts.
+    await page.getByTestId("artifact-class-major").check();
+    await page.getByTestId("artifact-class-major").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("table-artifactCount")).toHaveCount(1);
+    await expect(page).toHaveURL(/#\/saves\/artifactCount$/);
+    // The boxes are shared by the three charts.
+    await expect(page.getByTestId("artifact-class-major")).toBeChecked();
+    await expect(page.getByTestId("artifact-class-treasure")).not.toBeChecked();
+    await page.getByTestId("artifact-class-major").uncheck();
+
+    // Nothing ticked: a message in place of the chart, and no image to save.
+    await page.getByTestId("artifact-class-relic").uncheck();
+    await expect(page.getByTestId("no-artifact-classes")).toHaveText("Tick a class to show it");
+    await expect(page.getByTestId("chart-artifactCount")).toHaveCount(0);
+    await expect(page.getByTestId("download-chart")).toBeDisabled();
+    await expect(page.getByTestId("download-all")).toBeEnabled();
+
+    // Best artifact names each player's best and shows its picture, loaded.
+    for (const id of ["treasure", "minor", "major", "relic", "scrolls"]) {
+        await page.getByTestId(`artifact-class-${id}`).check();
+    }
+    await page.getByTestId("chart-select").selectOption("bestArtifact");
+    await expect(page.getByTestId("table-bestArtifact")).toHaveCount(1);
+    const chart = page.getByTestId("chart-bestArtifact");
+    await chart.hover();
+    const pictures = chart.locator('img.tooltip-icon[src^="assets/artifacts/"]');
+    await expect.poll(() => pictures.count()).toBeGreaterThan(0);
+    await expect
+        .poll(async () => (await pictures.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).naturalWidth))).filter((w) => w > 0).length)
+        .toBeGreaterThan(0);
 });
