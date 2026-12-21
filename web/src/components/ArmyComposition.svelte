@@ -55,7 +55,7 @@
        shown: the columns grow down the page as needed. */
     .columns {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
         align-content: start;
         gap: 16px;
     }

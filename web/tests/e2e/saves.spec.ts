@@ -662,6 +662,14 @@ test("Army composition shows each player's creatures for a day", async ({ page }
     await expect(page.locator('[data-testid^="composition-"]').first()).toHaveAttribute("data-testid", "composition-red");
     // Eight columns fit within the page: it does not scroll sideways.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // In a space narrower than a column's usual width, the columns shrink to fit it.
+    const fits = await page.evaluate(() => {
+        const grid = document.querySelector<HTMLElement>('[data-testid="composition-red"]')!.parentElement!;
+        grid.style.width = "150px";
+        const right = grid.getBoundingClientRect().right;
+        return [...grid.children].every((column) => column.getBoundingClientRect().right <= right + 0.5);
+    });
+    expect(fits).toBe(true);
 });
 
 test("the Resources chart sums the ticked resources", async ({ page }) => {
