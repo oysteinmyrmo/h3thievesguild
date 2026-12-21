@@ -436,3 +436,26 @@ sees".
 - [ ] **Step 4: Run the whole suite; all green.**
 - [ ] **Step 5: Commit** — "Show Army composition rows as picture and count, with the name on hover, so all players fit across".
 - [ ] **Step 6: Stop for the visual review.**
+
+### Task 9: Narrower columns, and old remembered lists (after the third review)
+
+1. **Narrower columns.** The user chose narrower columns over moving the side panel. Columns:
+   `minmax(min(84px, 100%), 1fr)`, gap 12 px. A five-digit count ("12,345") with the picture
+   must still fit in a column without overflow or wrapping; if 84 px is too narrow for that,
+   use the smallest width that fits and say what it is. Report columns per row at 1024, 1280,
+   1400 and 1600 px, as before.
+2. **Old remembered lists.** A game remembered while the branch was being built has creature
+   lists without `value`; "Highest value" then compares `NaN` and leaves the order unchanged.
+   Treat lists without a numeric `value` on every creature like lists that are missing:
+   `withArmyComposition` leaves the entry out until the saves are loaded again (as for a game
+   remembered before the feature).
+
+- [ ] **Step 1: Failing tests:** unit, "is left out for a game remembered without creature
+  values" (delete `value` from every creature: `withArmyComposition` returns the same object);
+  browser, a column at the narrower width shows "12,345"-wide counts without overflow (or
+  check `scrollWidth <= clientWidth` on every row with the `creatures` saves and `long_game`).
+- [ ] **Step 2: Run and see them fail.**
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run the whole suite; all green.**
+- [ ] **Step 5: Commit** (one or two commits).
+- [ ] **Step 6: Stop for the visual review.**
