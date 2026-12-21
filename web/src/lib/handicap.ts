@@ -1,7 +1,13 @@
 // The Handicap calculator's inputs, and how they reach the rules in Rust. The rules themselves
 // (`handicap` in the WebAssembly module) are a port of the Handicap tool in homm3webtools.
 
-import init, { handicap, type Difficulty, type HandicapResult, type Transfer } from "./wasm/pkg/h3wasm";
+import init, {
+    handicap,
+    type Difficulty,
+    type HandicapResult,
+    type InGameHandicap,
+    type Transfer,
+} from "./wasm/pkg/h3wasm";
 
 /** The slot colours, in turn order. */
 export const COLOURS = ["Red", "Blue", "Tan", "Green", "Orange", "Purple", "Teal", "Pink"] as const;
@@ -20,10 +26,18 @@ export const DIFFICULTIES: readonly { value: Difficulty; label: string }[] = [
     { value: "impossible", label: "Impossible" },
 ];
 
+/** Named as in the game's setup screen. */
+export const IN_GAME_HANDICAPS: readonly { value: InGameHandicap; label: string }[] = [
+    { value: "none", label: "No handicap" },
+    { value: "mild", label: "Mild handicap" },
+    { value: "severe", label: "Severe handicap" },
+];
+
 export interface HandicapPlayer {
     name: string;
     /** In tenths, 0 to 10. */
     handicap: number;
+    inGameHandicap: InGameHandicap;
 }
 
 export interface HandicapInputs {
@@ -31,8 +45,8 @@ export interface HandicapInputs {
     /** How many players play: the first `count` of `players`. */
     count: number;
     /**
-     * Always eight, so lowering the number of players and raising it again keeps the names and
-     * handicaps of the players in between.
+     * Always eight, so lowering the number of players and raising it again keeps the names,
+     * handicaps and in-game handicaps of the players in between.
      */
     players: HandicapPlayer[];
 }
@@ -44,7 +58,7 @@ function defaultName(index: number): string {
 export const DEFAULT_HANDICAP_INPUTS: HandicapInputs = {
     difficulty: "expert",
     count: 3,
-    players: COLOURS.map((_, i) => ({ name: defaultName(i), handicap: 0 })),
+    players: COLOURS.map((_, i) => ({ name: defaultName(i), handicap: 0, inGameHandicap: "none" })),
 };
 
 function isWholeIn(value: unknown, min: number, max: number): value is number {
@@ -72,14 +86,16 @@ export function cleanHandicapInputs(value: unknown): HandicapInputs {
                     ? Array.from(player.name).slice(0, MAX_NAME_LENGTH).join("")
                     : defaultName(i);
             const handicap = isWholeIn(player.handicap, 0, 10) ? player.handicap : 0;
-            return { name, handicap };
+            // Inputs stored before the in-game handicap was added have none.
+            const inGameHandicap = IN_GAME_HANDICAPS.find((h) => h.value === player.inGameHandicap)?.value ?? "none";
+            return { name, handicap, inGameHandicap };
         }),
     };
 }
 
 /**
- * Shuffle the playing players' names and handicaps among the slots (a Fisher–Yates shuffle).
- * Each name stays with its handicap; players beyond `count` are left alone.
+ * Shuffle the playing players among the slots (a Fisher–Yates shuffle). Each name stays with its
+ * handicap and in-game handicap; players beyond `count` are left alone.
  */
 export function randomiseTurnOrder(inputs: HandicapInputs, random: () => number = Math.random): HandicapInputs {
     const players = inputs.players.map((p) => ({ ...p }));
@@ -119,7 +135,7 @@ export function calculateHandicap(inputs: HandicapInputs): HandicapResult {
     return handicap({
         difficulty: inputs.difficulty,
         handicaps: playing.map((p) => p.handicap),
-        inGameHandicaps: playing.map(() => "none"),
+        inGameHandicaps: playing.map((p) => p.inGameHandicap),
     });
 }
 
