@@ -292,3 +292,117 @@ git commit -m "Show Army composition: each player's creatures for a day, side by
 - [ ] **Step 7: Stop for the visual review.** Do not start anything else. Report that the branch
   is ready; the tech lead serves it from this worktree for the user to look at, and sends back
   any changes the user asks for.
+
+---
+
+## Revision after the user's review (2026-12-21)
+
+The spec's "What the user sees" was revised (see its last section): Show and Order by
+dropdowns, a Kingdom army strength strip to choose the day, and the strength in each column
+heading. Tasks 5 to 7 build it on top of Tasks 1 to 4. Same rules, same port
+(`E2E_PORT=4175`), every commit green.
+
+### Revision constraints
+
+- Labels, exactly: "Show" with "Top 3", "Top 7", "Top 10", "Top 15", "Top 20", "All"; "Order by"
+  with "Best creature", "Highest total value". Defaults: Top 7, Best creature.
+- "Highest total value": count × `value`, highest first; a stable sort of the Best creature
+  list, so ties keep that order. "and N more" (N = types left out) only when the list is cut.
+- Both choices live in `ChartOptions` (remembered and cleaned like the others). Changing either
+  must not reset the day shown.
+- The strip shows the values of the statistic `armyStrength` (Kingdom army strength) for the
+  players not hidden by the chips, with gaps on days without a value, and a vertical line on
+  the day shown. Clicking or dragging picks the nearest saved day. With the strip focused,
+  ArrowLeft and ArrowRight step through saved days and do not move to another chart; with
+  anything else focused they still step through the charts.
+- Column heading: dot in the player's colour, name in `--text`, then the strength on that day
+  (`formatValue(v, "count")`), nothing when the player has no value that day.
+
+### Revision Review Focus
+
+1. Changing Show or Order by leaves the day where it was. Browser test in Task 7.
+2. Arrow keys: with the strip focused they change the day, not the chart; with nothing focused
+   they still change the chart. Browser test in Task 7.
+3. A stored `compositionTop` or `compositionOrder` that is not valid falls back to the default.
+   Unit test in Task 6.
+4. Top N larger than a player's list: no "and N more" line, no error. Unit test in Task 6.
+5. Hiding a player with the chips removes their line from the strip as well as their column.
+   Browser test in Task 7.
+
+### Task 5: Each creature's value in the data set
+
+**Files:** Modify `crates/h3dataset/src/dataset.rs`, `crates/h3dataset/tests/dataset.rs`,
+`web/tests/unit/types.test.ts`.
+
+**Interfaces:** Produces `CreatureCount.value: u32`, the creature's AI value per creature (as
+used for the order; 0 for an unknown creature).
+
+- [ ] **Step 1: Failing tests.** In `dataset.rs` tests: every entry's `value` equals its
+  creature's AI value (e.g. Red's Archangel in the `creatures` saves has the Archangel's AI
+  value), and the Best creature order is non-increasing in `value`. In `types.test.ts`: `value`
+  is a number. Also extend the JSON shape test.
+- [ ] **Step 2: Run and see them fail.**
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run the full set; all green.**
+- [ ] **Step 5: Commit** — "Give each creature in the lists its value per creature".
+
+### Task 6: Show, Order by and the strip, as data
+
+**Files:** Modify `web/src/lib/options.ts`, `web/src/lib/composition.ts`, their unit tests.
+
+**Interfaces (produces):**
+- In `options.ts`: `export type CompositionTop = 3 | 7 | 10 | 15 | 20 | "all"`,
+  `export const COMPOSITION_TOPS: readonly { value: CompositionTop; label: string }[]`,
+  `export type CompositionOrder = "best" | "total"`,
+  `export const COMPOSITION_ORDERS: readonly { value: CompositionOrder; label: string }[]`;
+  `ChartOptions` gains `compositionTop` (default 7) and `compositionOrder` (default "best");
+  `cleanOptions` cleans both.
+- In `composition.ts`: `Column` gains `strength: number | null` and `more: number` (types left
+  out); `columns(dataset, dayIndex, hidden, names, top: CompositionTop, order: CompositionOrder)`.
+  `export function nearestSavedDay(dataset: Dataset, index: number): number` (the saved day
+  nearest to a day index; ties go to the earlier day).
+
+- [ ] **Step 1: Failing tests:** defaults and cleaning of the two options (a stored `5` or
+  `"worst"` falls back); `columns` with top 3 gives 3 creatures and `more` = rest; "all" and a
+  list shorter than N give `more` 0; order "total" on made-up creatures (e.g. 1 × 5000 vs
+  300 × 100 → the 300 first; equal totals keep the Best creature order); `strength` is the
+  `armyStrength` value on that day, `null` when there is none; `nearestSavedDay` with saves on
+  0, 1, 3: 2 → 1, 3 → 3.
+- [ ] **Step 2: Run and see them fail.**
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: `npm test`, `npm run check`; all green.**
+- [ ] **Step 5: Commit** — "Cut and order the Army composition columns, and give each its Kingdom army strength".
+
+### Task 7: The view
+
+**Files:** Create `web/src/components/StrengthStrip.svelte`. Modify
+`web/src/components/ArmyComposition.svelte`, `web/src/components/ChartView.svelte` (only if the
+arrow keys need it), `web/tests/e2e/saves.spec.ts`.
+
+**Interfaces:** `StrengthStrip.svelte`, props `{ dataset: Dataset; index: number; onchange: (index: number) => void }`,
+`data-testid="strength-strip"`, focusable (`tabindex="0"`), an ECharts line chart about 150 px
+tall in the page's chart colours and theme, no legend, no tooltip needed. Dropdowns:
+`data-testid="composition-top"` and `data-testid="composition-order"`, labelled "Show" and
+"Order by". The "and N more" line: `data-testid="composition-more-<playerId>"`. The heading's
+strength: `data-testid="composition-strength-<playerId>"`.
+
+- [ ] **Step 1: Failing browser test(s)**, extending "Army composition shows each player's
+  creatures for a day" or beside it, with the `creatures` saves and `long_game` where days
+  matter:
+  - Default Top 7: Red shows 7 rows and "and 7 more"; choosing All shows 14 and no more-line;
+    choosing Top 3 then reloading keeps Top 3.
+  - Order by "Highest total value" changes Red's first row to the creature with the largest
+    count × value.
+  - Each heading shows the strength, equal to the Kingdom army strength chart's value that day.
+  - Clicking near the left edge of the strip shows the first saved day; dragging from left to
+    right moves the day forward; ArrowLeft with the strip focused steps back one saved day and
+    the heading still reads "Army composition".
+  - Changing Show or Order by leaves the day shown unchanged.
+  - Hiding Red with the chips removes Red's column and Red's line in the strip.
+  - The page still does not scroll sideways at 1024 px.
+- [ ] **Step 2: Run and see it fail.**
+- [ ] **Step 3: Implement.** Dropdowns at the top right of the view, wrapping under the heading
+  on narrow screens; the strip full width; DayStepper under it.
+- [ ] **Step 4: Run the whole suite; all green.**
+- [ ] **Step 5: Commit** — "Choose the Army composition day on a Kingdom army strength strip, with Show and Order by".
+- [ ] **Step 6: Stop for the visual review** again, as in Task 4 Step 7.

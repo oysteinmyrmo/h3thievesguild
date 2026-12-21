@@ -15,27 +15,44 @@ and the category list reach it as they reach the charts. It is not a chart: the 
 type options do not apply to it, and it has no PNG export.
 
 ```
-Army composition                                   Day 51   [‹ Prev] [Next ›]
+Army composition                    Show: [Top 7 ▾]   Order by: [Best creature ▾]
+┌ Kingdom army strength ───────────────────────────│─────────┐
+│            ____/‾‾‾‾\___                         │  ___/‾  │
+│ ____/‾‾‾‾‾/             \_______/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾│‾‾       │
+└──────────────────────────────────────────────────│─────────┘
+‹ Previous day                 Day 51                  Next day ›
 
-Red                    Blue                    Orange              Green
-[img] Archangel     7  [img] Gold Dragon    4  [img] Titan     3   Vanquished
-[img] Champion     13  [img] Dendroid S.   21  [img] Naga Q.  12
-[img] Crusader     40  [img] Unicorn       18  …
-…                      …
-[img] Pikeman     310  [img] Centaur      140
+● Red  412,300          ● Blue  298,750         ● Orange  150,200   ● Green
+[img] Archangel     7   [img] Gold Dragon    4  [img] Titan     3   Vanquished
+[img] Champion     13   [img] Dendroid S.   21  [img] Naga Q.  12
+…                       …                       …
+and 9 more              and 4 more
 ```
 
-- **One column per player**, headed by the player's name in the player's colour, in the same
-  order as the chart legend. Players hidden in the legend are left out.
+- **One column per player**, in the same order as the chart legend. Players hidden with the
+  player chips at the top of the page are left out. The heading is a dot in the player's colour,
+  the name in the normal text colour (readable in both themes), and the player's Kingdom army
+  strength on that day, as the Kingdom army strength chart gives it.
 - **Each row** is one creature type the player has that day: its picture, name and count, the
   counts of all the player's heroes and town garrisons added up.
-- **Order:** by the creature's AI value per creature, highest first; then by count, highest
-  first.
-- **Every creature is shown.** There is no cut-off; columns grow down the page as needed.
+- **Order by**, a dropdown:
+  - **"Best creature"** (the default): by the creature's AI value per creature, highest first;
+    then by count, highest first.
+  - **"Highest total value"**: by count × AI value per creature, highest first; ties keep the
+    Best creature order.
+- **Show**, a dropdown: "Top 3", "Top 7" (the default), "Top 10", "Top 15", "Top 20" and "All".
+  A player with more creature types than shown gets a last line "and N more".
+- Both dropdowns are remembered between visits, like the chart options, and changing them does
+  not change the day shown.
 - **Vanquished:** from the day a player is out of the game, the column shows "Vanquished".
 - A player in the game with no creatures shows an empty column with "No creatures".
-- **The day stepper** works like the day panel of the hero charts: Previous and Next, starting
-  on the last day; days without a save are skipped.
+- **The Kingdom army strength strip**, about 150 px tall, above the columns: a line per shown
+  player, the same values as the Kingdom army strength chart, and a vertical line on the day
+  shown. Clicking or dragging along it chooses the day, and the columns follow while dragging.
+  With the strip focused, the left and right arrow keys step to the previous and next saved day
+  (and do not change the chart). Days without a save are gaps in the lines and are never chosen.
+- **The day stepper** under the strip: Previous day and Next day, starting on the last day; days
+  without a save are skipped.
 
 ## Approaches
 
@@ -59,9 +76,11 @@ Red                    Blue                    Orange              Green
   creature are added up; empty slots are left out.
 - **Rust, `h3dataset`:** `PlayerSeries` gets `creatures`: one entry per day, `null` on days
   without a save and from the day the player is vanquished; otherwise a list (empty if the
-  player has no creatures) of `{ name, icon, count }`, sorted as above. `name` and `icon` are as
+  player has no creatures) of `{ name, icon, count, value }`, sorted as above. `name` and `icon` are as
   for Best creature: the parser's creature name, and the picture path such as
-  `creatures/BlackDragon` (`assets/creatures/BlackDragon.png`, already in the site).
+  `creatures/BlackDragon` (`assets/creatures/BlackDragon.png`, already in the site). Each entry
+  also has `value`, the creature's AI value per creature, so the page can order by total value
+  without its own copy of the values.
 - **Unknown creatures** are not handled specially. Every creature in a save should be known; an
   unknown one is a parser bug, caught by the test below.
 - **Frontend:** the Army composition view and its place in the Army category. The player chart
@@ -103,5 +122,13 @@ Red                    Blue                    Orange              Green
 
 - Splitting the creatures by hero or by town: that comes with Heroes as in game
   (`docs/features/hero-viewer.md`).
-- Army values or strength in this view: the charts show those.
+- Army values per creature in the view: the order shows them, and the charts show the totals.
 - Losses between days: that is Battles (`2026-12-17-battles-design.md`), which builds on this data.
+
+## Revised after the first review (2026-12-21)
+
+The user looked at the first build and asked for: a Show dropdown (top 3, 7, 10, 15, 20 or all,
+default 7), an Order by dropdown ("Best creature", the default, or "Highest total value"), a way
+to drag through the days, and Kingdom army strength alongside. The player chips at the top of the
+page already choose the players, so this view has no player checkboxes of its own. The sections
+above describe the revised view.
