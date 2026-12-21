@@ -32,7 +32,7 @@ export function withArmyComposition(dataset: Dataset): Dataset {
 }
 
 /** The indices of the days with a save. */
-export function savedDays(dataset: Dataset): number[] {
+export function savedDays(dataset: Pick<Dataset, "days">): number[] {
     return dataset.days.flatMap((day, index) => (day.file !== null ? [index] : []));
 }
 

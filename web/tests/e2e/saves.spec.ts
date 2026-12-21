@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import type { Download } from "@playwright/test";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -620,18 +620,33 @@ test("every row of a tooltip with pictures is a picture's height, also a row wit
     expect(gaps).toEqual(Array(7).fill(32 + 2));
 });
 
+/** The Army composition columns, one per player shown. */
+const COLUMNS = 'section[data-testid^="composition-"]';
+
+const CREATURES = [save("creatures", "[hotseat] 111.GM8"), save("creatures", "[hotseat] 112.GM8")];
+
+/** Every save of the seven-player long game. */
+function longGame() {
+    return readdirSync(join(testData, "long_game"))
+        .filter((f) => f.includes(".GM"))
+        .sort()
+        .map((f) => save("long_game", f));
+}
+
 test("Army composition shows each player's creatures for a day", async ({ page }) => {
     // test_data/creatures: each player has a town's creatures, count equal to level.
     await page.setViewportSize({ width: 1024, height: 768 });
-    await choose(page, [save("creatures", "[hotseat] 111.GM8"), save("creatures", "[hotseat] 112.GM8")]);
+    await choose(page, CREATURES);
     await showChart(page, "mainHeroArmyValue");
     await page.getByTestId("next-chart").click();
     await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
     await expect(page).toHaveURL(/#\/saves\/armyComposition$/);
-    // A column per player, each creature a row with its picture, name and count.
-    await expect(page.locator('[data-testid^="composition-"]')).toHaveCount(8);
+    // A column per player, each creature a row with its picture, name and count: the top 7 at
+    // first, and a line for the rest.
+    await expect(page.locator(COLUMNS)).toHaveCount(8);
     const red = page.getByTestId("composition-red");
-    await expect(red.locator("li")).toHaveCount(14);
+    await expect(red.locator("li")).toHaveCount(7);
+    await expect(page.getByTestId("composition-more-red")).toHaveText("and 7 more");
     const first = red.locator("li").first();
     await expect(first).toContainText("Archangel");
     await expect(first).toContainText("7");
@@ -656,10 +671,10 @@ test("Army composition shows each player's creatures for a day", async ({ page }
     await expect(page.getByTestId("download-all")).toBeVisible();
     // A hidden player has no column.
     await page.getByTestId("chip-red").click();
-    await expect(page.locator('[data-testid^="composition-"]')).toHaveCount(7);
+    await expect(page.locator(COLUMNS)).toHaveCount(7);
     await expect(red).toHaveCount(0);
     await page.getByTestId("chip-red").click();
-    await expect(page.locator('[data-testid^="composition-"]').first()).toHaveAttribute("data-testid", "composition-red");
+    await expect(page.locator(COLUMNS).first()).toHaveAttribute("data-testid", "composition-red");
     // Eight columns fit within the page: it does not scroll sideways.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     // In a space narrower than a column's usual width, the columns shrink to fit it.
@@ -670,6 +685,96 @@ test("Army composition shows each player's creatures for a day", async ({ page }
         return [...grid.children].every((column) => column.getBoundingClientRect().right <= right + 0.5);
     });
     expect(fits).toBe(true);
+});
+
+test("Army composition shows the top creatures, in the order chosen, and remembers the choice", async ({ page }) => {
+    await choose(page, CREATURES);
+    // Each heading shows the player's Kingdom army strength that day, as its chart does.
+    await showChart(page, "armyStrength");
+    const strength = await page.getByTestId("table-armyStrength").locator("tbody tr").nth(1).locator("td").nth(0).textContent();
+    await page.getByTestId("chart-select").selectOption("armyComposition");
+    await expect(page.getByTestId("composition-strength-red")).toHaveText(strength!);
+    // The name is in the page's text colour, the dot in the player's.
+    const red = page.getByTestId("composition-red");
+    const show = page.getByTestId("composition-top");
+    const order = page.getByTestId("composition-order");
+    await expect(show.locator("option")).toHaveText(["Top 3", "Top 7", "Top 10", "Top 15", "Top 20", "All"]);
+    await expect(order.locator("option")).toHaveText(["Best creature", "Highest total value"]);
+    await expect(show).toHaveValue("7");
+    await expect(order).toHaveValue("best");
+    await expect(page.getByText("Show", { exact: true })).toBeVisible();
+    await expect(page.getByText("Order by", { exact: true })).toBeVisible();
+    // All shows every creature, with no line for the rest.
+    await show.selectOption({ label: "All" });
+    await expect(red.locator("li")).toHaveCount(14);
+    await expect(page.getByTestId("composition-more-red")).toHaveCount(0);
+    // By total value, Pink's 1,234 Sea Dogs come before her 2 Azure Dragons.
+    const pink = page.getByTestId("composition-pink").locator("li");
+    await expect(pink.first()).toContainText("Azure Dragon");
+    await order.selectOption({ label: "Highest total value" });
+    await expect(pink.first()).toContainText("Sea Dog");
+    await expect(pink.first()).toContainText("1,234");
+    // Changing either leaves the day where it was.
+    await page.getByTestId("previous-day").click();
+    await expect(page.getByTestId("day-shown")).toHaveText("Day 1");
+    await show.selectOption({ label: "Top 3" });
+    await expect(red.locator("li")).toHaveCount(3);
+    await expect(page.getByTestId("composition-more-red")).toHaveText("and 11 more");
+    await order.selectOption({ label: "Best creature" });
+    await expect(pink.first()).toContainText("Azure Dragon");
+    await expect(page.getByTestId("day-shown")).toHaveText("Day 1");
+    // The choice is remembered.
+    await page.reload();
+    await expect(page.getByTestId("composition-top")).toHaveValue("3");
+    await expect(page.getByTestId("composition-red").locator("li")).toHaveCount(3);
+});
+
+test("the Kingdom army strength strip chooses the Army composition day", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, longGame());
+    await showChart(page, "mainHeroArmyValue");
+    await page.getByTestId("next-chart").click();
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    const strip = page.getByTestId("strength-strip");
+    const shownDay = page.getByTestId("day-shown");
+    await expect(shownDay).toHaveText("Day 63");
+    // A line per player shown.
+    await expect(strip).toHaveAttribute("data-players", "red,blue,tan,green,orange,purple,teal");
+    // Clicking near the left edge shows the first day.
+    const box = (await strip.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.click(box.x + 4, y);
+    await expect(shownDay).toHaveText("Day 1");
+    // Dragging to the right moves the day forward, the columns following.
+    const dayNumber = async () => Number((await shownDay.textContent())!.replace("Day ", ""));
+    await page.mouse.move(box.x + 4, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.3, y, { steps: 5 });
+    await expect.poll(dayNumber).toBeGreaterThan(5);
+    const partway = await dayNumber();
+    await page.mouse.move(box.x + box.width * 0.7, y, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(dayNumber).toBeGreaterThan(partway);
+    const dragged = await dayNumber();
+    // With the strip focused, the arrow keys step through the days, not the charts.
+    await strip.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(shownDay).toHaveText(`Day ${dragged - 1}`);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(shownDay).toHaveText(`Day ${dragged + 1}`);
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    // Anywhere else, they still step through the charts.
+    await page.locator("body").click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("table-heroes")).toHaveCount(1);
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    // Hiding a player takes their line off the strip as well as their column.
+    await page.getByTestId("chip-red").click();
+    await expect(strip).toHaveAttribute("data-players", "blue,tan,green,orange,purple,teal");
+    await expect(page.getByTestId("composition-red")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test("the Resources chart sums the ticked resources", async ({ page }) => {

@@ -1,5 +1,6 @@
 <script lang="ts">
     import DayStepper from "./DayStepper.svelte";
+    import StrengthStrip from "./StrengthStrip.svelte";
     import { columns, savedDays } from "../lib/composition";
     import { formatValue } from "../lib/format";
     import { game } from "../lib/game.svelte";
@@ -8,20 +9,33 @@
     /** Every shown player's creatures on one day, a column each. */
     let { dataset }: { dataset: Dataset } = $props();
 
-    // Starts on the last day with a save, and again whenever the data set changes.
-    let index = $derived(savedDays(dataset).at(-1) ?? 0);
-    // All, in Best creature order, until the view offers Show and Order by.
-    const shown = $derived(columns(dataset, index, game.hidden, game.names, "all", "best"));
+    // The page makes a new data set whenever an option changes, but the days stay the same
+    // list: the day shown follows the days only, so Show and Order by leave it where it was.
+    const days = $derived(dataset.days);
+    // Starts on the last day with a save, and again for another game.
+    let index = $derived(savedDays({ days }).at(-1) ?? 0);
+    const shown = $derived(
+        columns(dataset, index, game.hidden, game.names, game.options.compositionTop, game.options.compositionOrder),
+    );
 </script>
 
 <div class="composition">
+    <div class="strip">
+        <span class="strip-name">Kingdom army strength</span>
+        <StrengthStrip {dataset} {index} onchange={(i) => (index = i)} />
+    </div>
     <DayStepper {dataset} {index} onchange={(i) => (index = i)} />
     <div class="columns">
         {#each shown as column (column.id)}
             <section class="column" data-testid={`composition-${column.id}`} aria-label={column.name}>
                 <h3>
                     <span class="dot" style:background={column.color}></span>
-                    <span class="name" style:color={column.color}>{column.name}</span>
+                    <span class="name">{column.name}</span>
+                    {#if column.strength !== null}
+                        <span class="strength" data-testid={`composition-strength-${column.id}`}>
+                            {formatValue(column.strength, "count")}
+                        </span>
+                    {/if}
                 </h3>
                 {#if column.note}
                     <p class="note">{column.note}</p>
@@ -39,6 +53,9 @@
                             </li>
                         {/each}
                     </ul>
+                    {#if column.more > 0}
+                        <p class="more" data-testid={`composition-more-${column.id}`}>and {column.more} more</p>
+                    {/if}
                 {/if}
             </section>
         {/each}
@@ -82,7 +99,20 @@
         border-radius: 50%;
     }
 
+    /* Narrower than the strip's last drawing when the window shrinks, so it can redraw to fit. */
+    .strip {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .strip-name {
+        color: var(--text-muted);
+        font-size: 12px;
+    }
+
     .name {
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -123,6 +153,21 @@
     .count {
         text-align: right;
         font-variant-numeric: tabular-nums;
+    }
+
+    /* The strength lines up with the counts below it. */
+    .strength {
+        margin-left: auto;
+        color: var(--text-muted);
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .more {
+        margin: 4px 0 0;
+        color: var(--text-muted);
+        font-size: 13px;
     }
 
     .note {

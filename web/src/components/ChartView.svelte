@@ -1,5 +1,6 @@
 <script lang="ts">
     import ArmyComposition from "./ArmyComposition.svelte";
+    import CompositionOptions from "./CompositionOptions.svelte";
     import DisplayOptions from "./DisplayOptions.svelte";
     import ResourcePicker from "./ResourcePicker.svelte";
     import StatChart from "./StatChart.svelte";
@@ -109,7 +110,12 @@
 
     <section class="view" aria-label={at.current.name}>
         <div class="main">
-            <h2>{at.current.name}</h2>
+            <div class="title">
+                <h2>{at.current.name}</h2>
+                {#if composition}
+                    <CompositionOptions />
+                {/if}
+            </div>
             <!-- Games remembered before descriptions have none, which reads like null. -->
             {#if at.current.description && !composition}
                 <p class="description" data-testid="chart-description">{at.current.description}</p>
@@ -237,6 +243,15 @@
         border: 1px solid var(--border);
         border-radius: var(--radius);
         padding: 16px;
+    }
+
+    /* Army composition's options at the right of its name, or under it when there is no room. */
+    .title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
     }
 
     h2 {
