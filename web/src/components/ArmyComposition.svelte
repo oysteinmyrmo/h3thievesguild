@@ -10,7 +10,8 @@
 
     // Starts on the last day with a save, and again whenever the data set changes.
     let index = $derived(savedDays(dataset).at(-1) ?? 0);
-    const shown = $derived(columns(dataset, index, game.hidden, game.names));
+    // All, in Best creature order, until the view offers Show and Order by.
+    const shown = $derived(columns(dataset, index, game.hidden, game.names, "all", "best"));
 </script>
 
 <div class="composition">

@@ -18,21 +18,52 @@ export const CHART_TYPES: readonly { value: ChartType; label: string }[] = [
     { value: "share", label: "Stacked area (% of total)" },
 ];
 
+/** How many creature types Army composition shows per player. */
+export type CompositionTop = 3 | 7 | 10 | 15 | 20 | "all";
+
+export const COMPOSITION_TOPS: readonly { value: CompositionTop; label: string }[] = [
+    { value: 3, label: "Top 3" },
+    { value: 7, label: "Top 7" },
+    { value: 10, label: "Top 10" },
+    { value: 15, label: "Top 15" },
+    { value: 20, label: "Top 20" },
+    { value: "all", label: "All" },
+];
+
+/** How Army composition orders each player's creatures: by value per creature, or by count × value. */
+export type CompositionOrder = "best" | "total";
+
+export const COMPOSITION_ORDERS: readonly { value: CompositionOrder; label: string }[] = [
+    { value: "best", label: "Best creature" },
+    { value: "total", label: "Highest total value" },
+];
+
 export interface ChartOptions {
     xAxis: XAxisMode;
     chartType: ChartType;
     /** The resources the Resources chart adds up, in game order. */
     resources: ResourceId[];
+    compositionTop: CompositionTop;
+    compositionOrder: CompositionOrder;
 }
 
-export const DEFAULT_OPTIONS: ChartOptions = { xAxis: "day", chartType: "lines", resources: [...RESOURCE_IDS] };
+export const DEFAULT_OPTIONS: ChartOptions = {
+    xAxis: "day",
+    chartType: "lines",
+    resources: [...RESOURCE_IDS],
+    compositionTop: 7,
+    compositionOrder: "best",
+};
 
 /** Options from untrusted storage: each one that is not valid falls back to its default. */
 export function cleanOptions(value: unknown): ChartOptions {
     const options = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
     const xAxis = X_AXIS_MODES.find((m) => m.value === options.xAxis)?.value ?? DEFAULT_OPTIONS.xAxis;
     const chartType = CHART_TYPES.find((t) => t.value === options.chartType)?.value ?? DEFAULT_OPTIONS.chartType;
-    return { xAxis, chartType, resources: cleanResources(options.resources) };
+    const compositionTop = COMPOSITION_TOPS.find((t) => t.value === options.compositionTop)?.value ?? DEFAULT_OPTIONS.compositionTop;
+    const compositionOrder =
+        COMPOSITION_ORDERS.find((o) => o.value === options.compositionOrder)?.value ?? DEFAULT_OPTIONS.compositionOrder;
+    return { xAxis, chartType, resources: cleanResources(options.resources), compositionTop, compositionOrder };
 }
 
 /** Light or dark pages: as the system is set, or always one of them. */

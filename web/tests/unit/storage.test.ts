@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_HANDICAP_INPUTS } from "../../src/lib/handicap";
-import { DEFAULT_OPTIONS, cleanOptions } from "../../src/lib/options";
+import { COMPOSITION_ORDERS, COMPOSITION_TOPS, DEFAULT_OPTIONS, cleanOptions } from "../../src/lib/options";
 import { RESOURCE_IDS } from "../../src/lib/resources";
 import {
     HANDICAP_KEY,
@@ -94,12 +94,24 @@ describe("remembering the last game", () => {
 
 describe("remembering the chart options", () => {
     it("numbers the days on the x-axis until told otherwise", () => {
-        expect(DEFAULT_OPTIONS).toEqual({ xAxis: "day", chartType: "lines", resources: [...RESOURCE_IDS] });
+        expect(DEFAULT_OPTIONS).toEqual({
+            xAxis: "day",
+            chartType: "lines",
+            resources: [...RESOURCE_IDS],
+            compositionTop: 7,
+            compositionOrder: "best",
+        });
         expect(recallOptions()).toEqual(DEFAULT_OPTIONS);
     });
 
     it("stores and restores them, apart from the game", () => {
-        const options = { xAxis: "date", chartType: "share", resources: ["wood", "ore"] } as const;
+        const options = {
+            xAxis: "date",
+            chartType: "share",
+            resources: ["wood", "ore"],
+            compositionTop: "all",
+            compositionOrder: "total",
+        } as const;
         expect(rememberOptions({ ...options, resources: [...options.resources] })).toBe(true);
         expect(recallOptions()).toEqual(options);
         forgetGame();
@@ -113,7 +125,7 @@ describe("remembering the chart options", () => {
 
     it("ticks every resource for options stored before there were resources", () => {
         localStorage.setItem(OPTIONS_KEY, '{"xAxis":"date","chartType":"share"}');
-        expect(recallOptions()).toEqual({ xAxis: "date", chartType: "share", resources: [...RESOURCE_IDS] });
+        expect(recallOptions()).toEqual({ ...DEFAULT_OPTIONS, xAxis: "date", chartType: "share", resources: [...RESOURCE_IDS] });
     });
 
     it("keeps only known resources from the stored choice, and an empty choice empty", () => {
@@ -121,6 +133,28 @@ describe("remembering the chart options", () => {
         expect(recallOptions().resources).toEqual(["gems"]);
         localStorage.setItem(OPTIONS_KEY, '{"resources":[]}');
         expect(recallOptions().resources).toEqual([]);
+    });
+
+    it("keeps a valid Army composition choice, and falls back to Top 7 and Best creature otherwise", () => {
+        expect(cleanOptions({ compositionTop: 15, compositionOrder: "total" })).toEqual({
+            ...DEFAULT_OPTIONS,
+            compositionTop: 15,
+            compositionOrder: "total",
+        });
+        expect(cleanOptions({ compositionTop: "all" }).compositionTop).toBe("all");
+        for (const top of [5, "7", 0, null, "everything"]) {
+            expect(cleanOptions({ compositionTop: top }).compositionTop).toBe(7);
+        }
+        for (const order of ["worst", 1, null]) {
+            expect(cleanOptions({ compositionOrder: order }).compositionOrder).toBe("best");
+        }
+        localStorage.setItem(OPTIONS_KEY, '{"compositionTop":5,"compositionOrder":"worst"}');
+        expect(recallOptions()).toEqual(DEFAULT_OPTIONS);
+    });
+
+    it("labels the Army composition choices as the game would", () => {
+        expect(COMPOSITION_TOPS.map((t) => t.label)).toEqual(["Top 3", "Top 7", "Top 10", "Top 15", "Top 20", "All"]);
+        expect(COMPOSITION_ORDERS.map((o) => o.label)).toEqual(["Best creature", "Highest total value"]);
     });
 
     it("falls back to the default for anything not valid", () => {
