@@ -153,6 +153,26 @@ export function withArtifactCharts(dataset: Dataset, ticked: readonly ArtifactCl
     return { ...dataset, playerStats, players };
 }
 
+/**
+ * What a player's Artifact value or Artifact count is made of on a day: each ticked class the
+ * player has any of, in class order, lower case, such as `[["major", 12000], ["relic", 20000]]`.
+ * Empty for any other chart.
+ */
+export function artifactBreakdown(
+    player: PlayerSeries,
+    chartId: string,
+    day: number,
+    ticked: readonly ArtifactClass[],
+): [string, number][] {
+    const kind = chartId === ARTIFACT_CHARTS.value ? "value" : chartId === ARTIFACT_CHARTS.count ? "count" : null;
+    if (kind === null) {
+        return [];
+    }
+    return ARTIFACT_CLASSES.filter((c) => ticked.includes(c))
+        .map((c): [string, number] => [ARTIFACT_CLASS_NAMES[c].toLowerCase(), at(player, classStatId(kind, c), day) ?? 0])
+        .filter(([, v]) => v > 0);
+}
+
 /** The ticked classes in class order, lower case: "major, relic". */
 export function artifactClassNames(ticked: readonly ArtifactClass[]): string[] {
     return ARTIFACT_CLASSES.filter((c) => ticked.includes(c)).map((c) => ARTIFACT_CLASS_NAMES[c].toLowerCase());

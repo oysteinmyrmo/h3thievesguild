@@ -6,6 +6,7 @@
 import { statChartOption, type ChartSettings } from "./chart";
 import { echarts } from "./echarts";
 import type { ChartType } from "./options";
+import { DEFAULT_ARTIFACT_CLASSES, artifactsTitle, isArtifactChart, type ArtifactClass } from "./artifacts";
 import { RESOURCE_IDS, RESOURCES_STAT_ID, resourcesTitle, type ResourceId } from "./resources";
 import { zipStore } from "./zip";
 import type { Dataset, StatInfo } from "./wasm/pkg/h3wasm";
@@ -34,9 +35,22 @@ export function chartFileName(dataset: Dataset, stat: StatInfo): string {
     return fileName(`${printable(dataset.map.name)} - ${stat.name}`, "png");
 }
 
-/** The title above a chart in its image. The Resources chart names the resources it adds up. */
-export function chartTitleText(stat: StatInfo, chartType: ChartType, resources: readonly ResourceId[]): string {
-    const name = stat.id === RESOURCES_STAT_ID ? resourcesTitle(resources) : stat.name;
+/**
+ * The title above a chart in its image. The Resources chart names the resources it adds up, and
+ * the artifact charts the classes.
+ */
+export function chartTitleText(
+    stat: StatInfo,
+    chartType: ChartType,
+    resources: readonly ResourceId[],
+    artifactClasses: readonly ArtifactClass[] = DEFAULT_ARTIFACT_CLASSES,
+): string {
+    let name = stat.name;
+    if (stat.id === RESOURCES_STAT_ID) {
+        name = resourcesTitle(resources);
+    } else if (isArtifactChart(stat.id)) {
+        name = artifactsTitle(stat, artifactClasses);
+    }
     return chartType === "share" ? `${name}, share of the total` : name;
 }
 
@@ -49,15 +63,25 @@ export function chartTitle(
     stat: StatInfo,
     chartType: ChartType,
     resources: readonly ResourceId[] = RESOURCE_IDS,
+    artifactClasses: readonly ArtifactClass[] = DEFAULT_ARTIFACT_CLASSES,
 ): { text: string; subtext: string } {
-    const text = chartTitleText(stat, chartType, resources);
+    const text = chartTitleText(stat, chartType, resources, artifactClasses);
     const map = printable(dataset.map.name);
     return { text, subtext: stat.description ? `${map}\n${stat.description}` : map };
 }
 
-/** The charts to save with "all charts": every one, but Resources only when a resource is ticked. */
-export function exportedStats(dataset: Dataset, resources: readonly ResourceId[]): StatInfo[] {
-    return dataset.playerStats.filter((s) => s.id !== RESOURCES_STAT_ID || resources.length > 0);
+/**
+ * The charts to save with "all charts": every one, but Resources only when a resource is ticked,
+ * and the artifact charts only when a class is.
+ */
+export function exportedStats(
+    dataset: Dataset,
+    resources: readonly ResourceId[],
+    artifactClasses: readonly ArtifactClass[] = DEFAULT_ARTIFACT_CLASSES,
+): StatInfo[] {
+    return dataset.playerStats.filter(
+        (s) => (s.id !== RESOURCES_STAT_ID || resources.length > 0) && (!isArtifactChart(s.id) || artifactClasses.length > 0),
+    );
 }
 
 /** Draw one chart off screen and return it as a PNG image. */
@@ -65,7 +89,13 @@ export async function chartPng(dataset: Dataset, stat: StatInfo, settings: Omit<
     const element = document.createElement("div");
     const chart = echarts.init(element, null, { renderer: "canvas", width: EXPORT_WIDTH, height: EXPORT_HEIGHT });
     try {
-        const title = chartTitle(dataset, stat, settings.chartType, settings.resources ?? RESOURCE_IDS);
+        const title = chartTitle(
+            dataset,
+            stat,
+            settings.chartType,
+            settings.resources ?? RESOURCE_IDS,
+            settings.artifactClasses ?? DEFAULT_ARTIFACT_CLASSES,
+        );
         chart.setOption(statChartOption(dataset, stat.id, { ...settings, compact: false, title }));
         const url = chart.getDataURL({
             type: "png",
@@ -81,7 +111,7 @@ export async function chartPng(dataset: Dataset, stat: StatInfo, settings: Omit<
 /** Every chart as a PNG image in one ZIP file, from the data set the page shows. */
 export async function chartsZip(dataset: Dataset, settings: Omit<ChartSettings, "compact" | "title">): Promise<Blob> {
     const entries = [];
-    for (const stat of exportedStats(dataset, settings.resources ?? RESOURCE_IDS)) {
+    for (const stat of exportedStats(dataset, settings.resources ?? RESOURCE_IDS, settings.artifactClasses ?? DEFAULT_ARTIFACT_CLASSES)) {
         const png = await chartPng(dataset, stat, settings);
         entries.push({ name: chartFileName(dataset, stat), data: new Uint8Array(await png.arrayBuffer()) });
     }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { chartTitle, chartTitleText, exportedStats, fileName, printable } from "../../src/lib/export";
 import { RESOURCE_IDS, withResourcesChart } from "../../src/lib/resources";
+import { DEFAULT_ARTIFACT_CLASSES, withArtifactCharts } from "../../src/lib/artifacts";
 import { crc32, zipStore } from "../../src/lib/zip";
 import type { StatInfo } from "../../src/lib/wasm/pkg/h3wasm";
-import { RESOURCES, dataset } from "./saves";
+import { ARTIFACTS, RESOURCES, dataset } from "./saves";
 
 /** The entries of a ZIP file, read back through its central directory. */
 function readZip(zip: Uint8Array): { name: string; data: Uint8Array; crc: number; flags: number }[] {
@@ -131,5 +132,35 @@ describe("the Resources chart as an image", () => {
         const none = exportedStats(withResourcesChart(full, []), []).map((s) => s.id);
         expect(none).not.toContain("resources");
         expect(none).toEqual(all.filter((id) => id !== "resources"));
+    });
+});
+
+describe("the artifact charts as images", () => {
+    const full = dataset(ARTIFACTS);
+    const stat = (shown: typeof full, id: string) => shown.playerStats.find((s) => s.id === id)!;
+
+    it("name the ticked classes in the title", () => {
+        const shown = withArtifactCharts(full, ["relic", "major"]);
+        expect(chartTitleText(stat(shown, "artifactValue"), "lines", RESOURCE_IDS, ["relic", "major"])).toBe("Artifact value: major, relic");
+        expect(chartTitleText(stat(shown, "artifactCount"), "share", RESOURCE_IDS, ["major", "relic"])).toBe(
+            "Artifact count: major, relic, share of the total",
+        );
+        expect(chartTitleText(stat(shown, "bestArtifact"), "lines", RESOURCE_IDS, ["scrolls"])).toBe("Best artifact: spell scrolls");
+        expect(chartTitle(shown, stat(shown, "artifactValue"), "lines", RESOURCE_IDS, ["major", "relic"])).toEqual({
+            text: "Artifact value: major, relic",
+            subtext: "SaveGameTester_artifacts\nCost of the heroes' artifacts; scrolls by spell level.",
+        });
+        // Other charts keep their titles.
+        expect(chartTitleText(stat(shown, "gold"), "lines", RESOURCE_IDS, ["relic"])).toBe("Gold");
+    });
+
+    it("are each exported once with the ticked classes, and none of them when no class is ticked", () => {
+        const artifactIds = ["artifactValue", "artifactCount", "bestArtifact"];
+        const all = exportedStats(withArtifactCharts(full, DEFAULT_ARTIFACT_CLASSES), RESOURCE_IDS, DEFAULT_ARTIFACT_CLASSES).map((s) => s.id);
+        expect(all.filter((id) => artifactIds.includes(id))).toEqual(artifactIds);
+        expect(all.filter((id) => id.startsWith("artifactValue") || id.startsWith("bestArtifact"))).toHaveLength(2);
+        const none = exportedStats(withArtifactCharts(full, []), RESOURCE_IDS, []).map((s) => s.id);
+        expect(none.filter((id) => artifactIds.includes(id))).toEqual([]);
+        expect(none).toEqual(all.filter((id) => !artifactIds.includes(id)));
     });
 });

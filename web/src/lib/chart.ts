@@ -1,6 +1,7 @@
 // ECharts options for a player statistic: one line per player in the player's colour.
 
 import { axisLabel, escapeHtml, formatAxis, formatShare, formatValue, longDate } from "./format";
+import { DEFAULT_ARTIFACT_CLASSES, artifactBreakdown, type ArtifactClass } from "./artifacts";
 import { displayName, type PlayerNames } from "./names";
 import type { ChartType, XAxisMode } from "./options";
 import { RESOURCE_IDS, RESOURCE_NAMES, RESOURCES_STAT_ID, resourceIcon, type ResourceId } from "./resources";
@@ -21,6 +22,8 @@ export interface ChartSettings {
     chartType: ChartType;
     /** The resources the Resources chart adds up, and its tooltip lists. All when absent. */
     resources?: readonly ResourceId[];
+    /** The artifact classes the artifact charts add up, and their tooltips list. The default when absent. */
+    artifactClasses?: readonly ArtifactClass[];
     /** For an image: a title above the chart, no zoom bar and no animation. */
     title?: { text: string; subtext: string };
 }
@@ -135,6 +138,8 @@ function tooltipPicture(src: string | null, alt = ""): string {
  *
  * Gold has the gold picture by each player's value. Resources puts each player on one line: the
  * total, then the ticked `resources` side by side, each with its picture and that player's count.
+ * Artifact value and Artifact count follow each player's total with the ticked `artifactClasses`
+ * the player has any of: "Red: 32,000 (major 12,000, relic 20,000)".
  */
 export function tooltipHtml(
     dataset: Dataset,
@@ -144,6 +149,7 @@ export function tooltipHtml(
     names: PlayerNames = {},
     share = false,
     resources: readonly ResourceId[] = RESOURCE_IDS,
+    artifactClasses: readonly ArtifactClass[] = DEFAULT_ARTIFACT_CLASSES,
 ): string {
     const day = dataset.days[dayIndex];
     if (!day) {
@@ -199,6 +205,14 @@ export function tooltipHtml(
             return `<span>${player}</span><span>${shown}</span>${items.join("")}`;
         }
         if (!labelled) {
+            const parts = out ? [] : artifactBreakdown(p, statId, dayIndex, artifactClasses);
+            if (parts.length > 0) {
+                const listed = parts.map(([name, v]) => `${escapeHtml(name)} ${formatValue(v, "count")}`).join(", ");
+                // In the stacked view the value is already in parentheses after the share.
+                return share
+                    ? `${player} <strong>${formatShare(shares[i])}</strong> (${value}; ${listed})`
+                    : `${player} ${shown} (${listed})`;
+            }
             return `${player} ${shown}`;
         }
         return `<span>${player}</span><span>${tooltipPicture(icon)}</span><span>${shown}</span>`;
@@ -396,7 +410,16 @@ export function statChartOption(dataset: Dataset, statId: string, settings: Char
             formatter: (params: { dataIndex: number }[] | { dataIndex: number }) => {
                 const first = Array.isArray(params) ? params[0] : params;
                 return first
-                    ? tooltipHtml(dataset, statId, first.dataIndex, players, settings.names, share, settings.resources)
+                    ? tooltipHtml(
+                          dataset,
+                          statId,
+                          first.dataIndex,
+                          players,
+                          settings.names,
+                          share,
+                          settings.resources,
+                          settings.artifactClasses,
+                      )
                     : "";
             },
         },
