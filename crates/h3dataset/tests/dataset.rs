@@ -1309,3 +1309,53 @@ fn scrolls_are_valued_by_spell_level() {
         (98500.0, 19.0, 20000.0, Some("Spell scroll (Water Walk)".to_string()))
     );
 }
+
+#[test]
+fn equal_best_artifacts_name_the_lowest_artifact_id() {
+    let dataset = artifacts_game();
+    // Purple on day 2: Sorsha's four tomes are relics at 20,000 each; the Tome of Fire Magic has
+    // the lowest ID (86), though Sorsha carries the Tome of Earth Magic (89) after it.
+    assert_eq!(
+        artifact_class(&dataset, "purple", 1, "Relic").3.as_deref(),
+        Some("Tome of Fire Magic")
+    );
+    // Blue on day 2: Valeska's Armageddon's Blade (128) and Horn of the Abyss (161), 50,000 each.
+    assert_eq!(
+        artifact_class(&dataset, "blue", 1, "Relic").3.as_deref(),
+        Some("Armageddon's Blade")
+    );
+}
+
+#[test]
+fn every_counted_artifact_has_a_picture_in_the_site() {
+    // The pictures the data set names, as web/public/assets/<icon>.
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/public/assets");
+    let mut expected = BTreeSet::new();
+    for &artifact in h3save::Artifact::ALL {
+        let entry = h3save::ArtifactEntry {
+            artifact,
+            scroll_spell_id: u32::MAX,
+        };
+        if let Some(icon) = entry.chart_icon() {
+            expected.insert(icon);
+        }
+    }
+    let scroll = h3save::ArtifactEntry {
+        artifact: h3save::Artifact::SPELL_SCROLL,
+        scroll_spell_id: u32::from(h3save::Spell::ARMAGEDDON.0),
+    };
+    expected.insert(scroll.chart_icon().unwrap());
+    assert_eq!(expected.len(), 157, "156 artifacts and the scroll");
+    let missing: Vec<&String> = expected.iter().filter(|icon| !assets.join(icon).is_file()).collect();
+    assert!(missing.is_empty(), "no picture: {missing:?}");
+    let pictures: BTreeSet<String> = std::fs::read_dir(assets.join("artifacts"))
+        .unwrap()
+        .map(|f| f.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name != "SOURCE.md")
+        .map(|name| format!("artifacts/{name}"))
+        .collect();
+    assert_eq!(
+        pictures, expected,
+        "one picture per counted artifact and the scroll, none extra"
+    );
+}
