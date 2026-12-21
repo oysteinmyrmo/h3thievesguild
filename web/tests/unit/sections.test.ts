@@ -5,15 +5,15 @@ import { RESOURCES, dataset } from "./saves";
 const stat = (id: string, group: string) => ({ id, name: id.toUpperCase(), group, unit: "count" as const, description: null });
 
 describe("categories", () => {
-    it("groups the player statistics as Economy, Army, Kingdom and Map, in order", () => {
+    it("groups the player statistics as Economy, Army, Kingdom, Artifacts and Map, in order", () => {
         const stats = dataset(RESOURCES).playerStats;
         const result = categories(stats);
-        expect(result.map((c) => c.group)).toEqual(["Economy", "Army", "Kingdom", "Map"]);
-        expect(result.map((c) => c.stats.length)).toEqual([7, 4, 6, 1]);
+        expect(result.map((c) => c.group)).toEqual(["Economy", "Army", "Kingdom", "Artifacts", "Map"]);
+        expect(result.map((c) => c.stats.length)).toEqual([7, 4, 6, 18, 1]);
         expect(result[1]!.stats.map((s) => s.id)).toEqual([
             "armyStrength", "bestCreature", "strongestHeroArmyValue", "mainHeroArmyValue",
         ]);
-        expect(result[3]!.stats.map((s) => s.id)).toEqual(["mapExplored"]);
+        expect(result[4]!.stats.map((s) => s.id)).toEqual(["mapExplored"]);
         expect(result[0]!.stats.map((s) => s.id)).toEqual(["gold", "wood", "ore", "mercury", "sulfur", "crystal", "gems"]);
         expect(result[2]!.stats.map((s) => s.id)).toEqual([
             "heroes", "heroesOnMap", "totalHeroLevels", "highestHeroLevel", "totalExperience", "towns",

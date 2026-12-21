@@ -1,8 +1,10 @@
 <script lang="ts">
+    import ArtifactClassPicker from "./ArtifactClassPicker.svelte";
     import DisplayOptions from "./DisplayOptions.svelte";
     import ResourcePicker from "./ResourcePicker.svelte";
     import StatChart from "./StatChart.svelte";
     import { chartFileName, chartPng, chartsZip, download, fileName, printable } from "../lib/export";
+    import { isArtifactChart, withArtifactCharts } from "../lib/artifacts";
     import { game } from "../lib/game.svelte";
     import { router } from "../lib/router.svelte";
     import { RESOURCES_STAT_ID, showsResources, withResourcesChart } from "../lib/resources";
@@ -13,13 +15,21 @@
     /** One large chart: the one `stat` names, or the first. */
     let { dataset, stat }: { dataset: Dataset; stat?: string } = $props();
 
-    /** The data set as the page shows it: one Resources chart for the six resources. */
-    const shown = $derived(withResourcesChart(dataset, game.options.resources));
+    /**
+     * The data set as the page shows it: one Resources chart for the six resources, and three
+     * artifact charts for the 18 artifact statistics.
+     */
+    const shown = $derived(
+        withArtifactCharts(withResourcesChart(dataset, game.options.resources), game.options.artifactClasses),
+    );
     const cats = $derived(categories(shown.playerStats));
     // An address naming a single resource, bookmarked before there was a Resources chart, opens it.
     const at = $derived(position(cats, showsResources(stat)));
     /** The Resources chart with nothing ticked: a message in place of the chart, and nothing to save. */
-    const empty = $derived(at?.current.id === RESOURCES_STAT_ID && game.options.resources.length === 0);
+    const noResources = $derived(at?.current.id === RESOURCES_STAT_ID && game.options.resources.length === 0);
+    /** The same for an artifact chart with no class ticked. */
+    const noArtifactClasses = $derived(isArtifactChart(at?.current.id) && game.options.artifactClasses.length === 0);
+    const empty = $derived(noResources || noArtifactClasses);
 
     function show(to: StatInfo) {
         router.go({ page: "saves", stat: to.id });
@@ -114,10 +124,14 @@
             <div class="plot">
                 {#if at.current.id === RESOURCES_STAT_ID}
                     <ResourcePicker />
+                {:else if isArtifactChart(at.current.id)}
+                    <ArtifactClassPicker />
                 {/if}
                 <div class="chart">
-                    {#if empty}
+                    {#if noResources}
                         <p class="empty" data-testid="no-resources">Tick a resource to show it</p>
+                    {:else if noArtifactClasses}
+                        <p class="empty" data-testid="no-artifact-classes">Tick a class to show it</p>
                     {:else}
                         <StatChart
                             dataset={shown}

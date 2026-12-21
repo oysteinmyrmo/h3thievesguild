@@ -456,7 +456,7 @@ fn artifacts_day2() {
         assert_eq!(hero.ring_left(), Artifact::RING_OF_CONJURING);
         assert_eq!(hero.ring_right(), Artifact::NONE);
         assert_eq!(hero.boots(), Artifact::NONE);
-        assert_eq!(hero.misc01(), Artifact::ORB_OF_FIRMAMENT);
+        assert_eq!(hero.misc01(), Artifact::ORB_OF_THE_FIRMAMENT);
         assert_eq!(hero.misc02(), Artifact::ORB_OF_SILT);
         assert_eq!(hero.misc03(), Artifact::ORB_OF_TEMPESTUOUS_FIRE);
         assert_eq!(hero.misc04(), Artifact::ORB_OF_DRIVING_RAIN);
@@ -657,7 +657,7 @@ fn artifacts_day2() {
         assert_eq!(hero.ring_left(), Artifact::NONE);
         assert_eq!(hero.ring_right(), Artifact::NONE);
         assert_eq!(hero.boots(), Artifact::NONE);
-        assert_eq!(hero.misc01(), Artifact::SPIRIT_OF_OPRESSION);
+        assert_eq!(hero.misc01(), Artifact::SPIRIT_OF_OPPRESSION);
         assert_eq!(hero.misc02(), Artifact::HOURGLASS_OF_THE_EVIL_HOUR);
         assert_eq!(hero.misc03(), Artifact::NONE);
         assert_eq!(hero.misc04(), Artifact::NONE);
@@ -987,7 +987,7 @@ fn artifacts_day2() {
         assert_eq!(hero.misc01(), Artifact::GOLDEN_BOW);
         assert_eq!(hero.misc02(), Artifact::SPHERE_OF_PERMANENCE);
         assert_eq!(hero.misc03(), Artifact::ORB_OF_VULNERABILITY);
-        assert_eq!(hero.misc04(), Artifact::VIAL_OF_LIFEBLOOED);
+        assert_eq!(hero.misc04(), Artifact::VIAL_OF_LIFEBLOOD);
         assert_eq!(hero.misc05(), Artifact::NONE);
 
         assert_eq!(hero.ballista(), Artifact::BALLISTA);
@@ -1328,7 +1328,7 @@ fn artifacts_day3() {
         assert_eq!(hero.ring_left(), Artifact::RING_OF_THE_MAGI);
         assert_eq!(hero.ring_right(), Artifact::NONE);
         assert_eq!(hero.boots(), Artifact::NONE);
-        assert_eq!(hero.misc01(), Artifact::ORB_OF_FIRMAMENT);
+        assert_eq!(hero.misc01(), Artifact::ORB_OF_THE_FIRMAMENT);
         assert_eq!(hero.misc02(), Artifact::ORB_OF_SILT);
         assert_eq!(hero.misc03(), Artifact::ORB_OF_TEMPESTUOUS_FIRE);
         assert_eq!(hero.misc04(), Artifact::ORB_OF_DRIVING_RAIN);
@@ -1535,7 +1535,7 @@ fn artifacts_day3() {
         assert_eq!(hero.ring_left(), Artifact::NONE);
         assert_eq!(hero.ring_right(), Artifact::NONE);
         assert_eq!(hero.boots(), Artifact::NONE);
-        assert_eq!(hero.misc01(), Artifact::SPIRIT_OF_OPRESSION);
+        assert_eq!(hero.misc01(), Artifact::SPIRIT_OF_OPPRESSION);
         assert_eq!(hero.misc02(), Artifact::HOURGLASS_OF_THE_EVIL_HOUR);
         assert_eq!(hero.misc03(), Artifact::NONE);
         assert_eq!(hero.misc04(), Artifact::NONE);
@@ -2223,7 +2223,7 @@ fn artifacts_day4() {
         assert_eq!(hero.ring_left(), Artifact::RING_OF_THE_MAGI);
         assert_eq!(hero.ring_right(), Artifact::NONE);
         assert_eq!(hero.boots(), Artifact::NONE);
-        assert_eq!(hero.misc01(), Artifact::ORB_OF_FIRMAMENT);
+        assert_eq!(hero.misc01(), Artifact::ORB_OF_THE_FIRMAMENT);
         assert_eq!(hero.misc02(), Artifact::ORB_OF_SILT);
         assert_eq!(hero.misc03(), Artifact::ORB_OF_TEMPESTUOUS_FIRE);
         assert_eq!(hero.misc04(), Artifact::ORB_OF_DRIVING_RAIN);
@@ -2478,7 +2478,7 @@ fn artifacts_day4() {
         assert_eq!(hero.ring_left(), Artifact::NONE);
         assert_eq!(hero.ring_right(), Artifact::NONE);
         assert_eq!(hero.boots(), Artifact::NONE);
-        assert_eq!(hero.misc01(), Artifact::SPIRIT_OF_OPRESSION);
+        assert_eq!(hero.misc01(), Artifact::SPIRIT_OF_OPPRESSION);
         assert_eq!(hero.misc02(), Artifact::HOURGLASS_OF_THE_EVIL_HOUR);
         assert_eq!(hero.misc03(), Artifact::NONE);
         assert_eq!(hero.misc04(), Artifact::NONE);

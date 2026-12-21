@@ -18,7 +18,8 @@ import {
 } from "../../src/lib/chart";
 import type { PlayerSeries } from "../../src/lib/wasm/pkg/h3wasm";
 import { RESOURCE_IDS, resourceIcon, withResourcesChart } from "../../src/lib/resources";
-import { CREATURES, MAP_VISIBILITY, RESOURCES, dataset } from "./saves";
+import { DEFAULT_ARTIFACT_CLASSES, withArtifactCharts, type ArtifactClass } from "../../src/lib/artifacts";
+import { ARTIFACTS, CREATURES, MAP_VISIBILITY, RESOURCES, dataset } from "./saves";
 
 const theme = { text: "#111", muted: "#666", gridLine: "#ddd", missing: "rgba(0,0,0,0.1)", tooltipBackground: "#fff" };
 // Month-week-day labels, so the tests can tell days apart from counts.
@@ -408,9 +409,21 @@ describe("labels", () => {
         const odd = creatures.players.map((p) => ({ ...p, labels: { bestCreature: ["<b>&", null] } }));
         expect(tooltipHtml(creatures, "bestCreature", 0, odd)).toContain("<strong>&lt;b&gt;&amp;</strong>");
         const red = creatures.players[0]!;
-        for (const icon of ['x" onerror="alert(1)', "../secret", "https://example.com/x", "/abs", "a//b", ""]) {
+        const hostile = ['x" onerror="alert(1)', "../secret", "https://example.com/x", "/abs", "a//b", ""];
+        const withExtensions = ["../x.gif", 'x.gif" onerror="alert(1)', "a.gif.png", "x.exe", "x.", ".gif"];
+        for (const icon of [...hostile, ...withExtensions]) {
             expect(playerIcon({ ...red, icons: { bestCreature: [icon] } }, "bestCreature", 0), icon).toBeNull();
         }
+    });
+
+    it("use the picture's own extension when it has one", () => {
+        const red = creatures.players[0]!;
+        const icon = (name: string) => playerIcon({ ...red, icons: { bestArtifactMajor: [name] } }, "bestArtifactMajor", 0);
+        expect(icon("artifacts/CapeOfVelocity.gif")).toBe("assets/artifacts/CapeOfVelocity.gif");
+        expect(icon("artifacts/SpellScroll.webp")).toBe("assets/artifacts/SpellScroll.webp");
+        expect(icon("resources/wood.png")).toBe("assets/resources/wood.png");
+        // Creatures, and games remembered before, have names without one.
+        expect(icon("creatures/BlackDragon")).toBe("assets/creatures/BlackDragon.png");
     });
 
     it("go in parentheses after a value in the table", () => {
@@ -425,6 +438,24 @@ describe("labels", () => {
         for (const icon of icons) {
             const path = playerIcon({ ...creatures.players[0]!, icons: { bestCreature: [icon] } }, "bestCreature", 0)!;
             expect(existsSync(join(assets, path)), path).toBe(true);
+        }
+    });
+
+    it("name pictures that are in the site, for every artifact in the test saves", () => {
+        const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "public");
+        const artifacts = dataset(ARTIFACTS);
+        const best = Object.keys(artifacts.players[0]!.icons).filter((id) => id.startsWith("bestArtifact"));
+        expect(best).toHaveLength(6);
+        const icons = new Set(
+            artifacts.players.flatMap((p) => best.flatMap((id) => p.icons[id] ?? [])).filter((i) => i !== null),
+        );
+        // Every class has a picture in these saves, the scroll among them.
+        expect(icons).toContain("artifacts/SpellScroll.webp");
+        expect(icons.size).toBeGreaterThan(20);
+        for (const icon of icons) {
+            const path = playerIcon({ ...artifacts.players[0]!, icons: { x: [icon] } }, "x", 0);
+            expect(path, icon).not.toBeNull();
+            expect(existsSync(join(assets, path!)), path!).toBe(true);
         }
     });
 });
@@ -628,5 +659,84 @@ describe("resource pictures", () => {
             expect(bytes.toString("latin1", 8, 12), id).toBe("WEBP");
             expect(bytes.toString("latin1", 12, 16), id).toMatch(/^VP8[ L]$/);
         }
+    });
+});
+
+describe("artifact tooltips", () => {
+    const full = dataset(ARTIFACTS);
+    const shownWith = (ticked: readonly ArtifactClass[]) => withArtifactCharts(full, ticked);
+    const players = (shown: ReturnType<typeof shownWith>) => shown.players.slice(0, 2);
+    const marker = (shown: ReturnType<typeof shownWith>, i: number) =>
+        `<span class="tooltip-marker" style="background:${shown.players[i]!.color}"></span>`;
+
+    // Red on day 2 (index 1), from test_data/artifacts/info.txt: treasure 5,000 in 1, minor
+    // 14,000 in 3, major 66,000 in 12, relic 6,000 in 1, combination 132,500 in 9, no scrolls.
+    it("break the value down by the ticked classes the player has", () => {
+        const shown = shownWith(["major", "relic"]);
+        const html = tooltipHtml(shown, "artifactValue", 1, players(shown), {}, false, RESOURCE_IDS, ["major", "relic"]);
+        expect(html).toContain(`${marker(shown, 0)}Red: <strong>72,000</strong> (major 66,000, relic 6,000)<br>`);
+    });
+
+    it("break the count down the same way, leaving out classes the player has none of", () => {
+        const shown = shownWith(DEFAULT_ARTIFACT_CLASSES);
+        const html = tooltipHtml(shown, "artifactCount", 1, players(shown), {}, false, RESOURCE_IDS, DEFAULT_ARTIFACT_CLASSES);
+        expect(html).toContain(`Red: <strong>17</strong> (treasure 1, minor 3, major 12, relic 1)<br>`);
+        expect(html).not.toContain("scrolls");
+        expect(html).not.toContain("combination");
+    });
+
+    it("show the total alone for a player with none", () => {
+        const shown = shownWith(DEFAULT_ARTIFACT_CLASSES);
+        const html = tooltipHtml(shown, "artifactValue", 0, players(shown), {}, false, RESOURCE_IDS, DEFAULT_ARTIFACT_CLASSES);
+        expect(html).toContain(`${marker(shown, 0)}Red: <strong>0</strong><br>`);
+    });
+
+    it("follow the ticked classes in the chart settings", () => {
+        const shown = shownWith(["relic"]);
+        const option = statChartOption(shown, "artifactValue", { ...detail, artifactClasses: ["relic"] });
+        const html = (option.tooltip.formatter as (p: { dataIndex: number }[]) => string)([{ dataIndex: 1 }]);
+        expect(html).toContain(`Red: <strong>6,000</strong> (relic 6,000)<br>`);
+    });
+
+    it("show the best artifact's picture and name, as Best creature does", () => {
+        const shown = shownWith(DEFAULT_ARTIFACT_CLASSES);
+        const html = tooltipHtml(shown, "bestArtifact", 1, players(shown), {}, false, RESOURCE_IDS, DEFAULT_ARTIFACT_CLASSES);
+        const img = `<img class="tooltip-icon" src="assets/artifacts/CapeOfVelocity.gif" alt="" width="32" height="32">`;
+        expect(html).toContain(`Red:</span><span>${img}</span><span><strong>Cape of Velocity</strong> <span class="tooltip-small">10,000</span></span>`);
+        expect(html).toContain("tooltip-pictures");
+    });
+
+    it("give shares in the stacked view with only Combination ticked, and — for a player out", () => {
+        // Blue out of the game on day 2: 0 that day and empty after, as for every statistic.
+        const out = {
+            ...full,
+            players: full.players.map((p) =>
+                p.id === "blue"
+                    ? {
+                          ...p,
+                          values: Object.fromEntries(
+                              Object.entries(p.values).map(([id, row]) => [id, [row[0] ?? null, 0, null, null]]),
+                          ),
+                      }
+                    : p,
+            ),
+        };
+        const shown = withArtifactCharts(out, ["combination"]);
+        const stacked = series(statChartOption(shown, "artifactValue", { ...share, artifactClasses: ["combination"] })).filter(
+            (s) => s.id !== undefined,
+        );
+        for (const s of stacked) {
+            expect(s.data.every((v) => v === null || Number.isFinite(v)), s.id).toBe(true);
+        }
+        // Day 3: shares of the players with combination artifacts add up to 100%.
+        const day3 = stacked.map((s) => s.data[2] ?? 0);
+        expect(day3.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 9);
+        const html = tooltipHtml(shown, "artifactValue", 2, shown.players.slice(0, 2), {}, true, RESOURCE_IDS, ["combination"]);
+        expect(html).toContain(`${marker(shown, 1)}Blue: <strong>—</strong>`);
+        expect(html).toMatch(/Red: <strong>\d+\.\d%<\/strong> \([\d,]+; combination [\d,]+\)<br>/);
+        // Day 1: no one has any, so there is nothing to divide.
+        const first = tooltipHtml(shown, "artifactValue", 0, shown.players.slice(0, 2), {}, true, RESOURCE_IDS, ["combination"]);
+        expect(first).toContain(`Red: <strong>—</strong> (0)<br>`);
+        expect(first).not.toContain("NaN");
     });
 });
