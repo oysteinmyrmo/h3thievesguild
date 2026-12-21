@@ -91,7 +91,7 @@ test("the dropdowns choose the category and the chart, and Back returns to the o
     ]);
     await category.selectOption("Army");
     await expect(chart.locator("option")).toHaveText([
-        "Kingdom army strength", "Best creature", "Strongest hero army strength", "Main hero army strength",
+        "Kingdom army strength", "Best creature", "Strongest hero army strength", "Main hero army strength", "Army composition",
     ]);
     await expect(page.getByTestId("table-armyStrength")).toHaveCount(1);
     await page.goBack();
@@ -275,11 +275,16 @@ test("the arrows step to the previous and next chart, across categories and wrap
     await expect(page.getByTestId("table-strongestHeroArmyValue")).toHaveCount(1);
     await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("table-mainHeroArmyValue")).toHaveCount(1);
-    // From the last Army chart into the next category, and back.
+    // On to Army composition, which is no chart, then into the next category, and back.
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("table-heroes")).toHaveCount(1);
     await expect(page).toHaveURL(/#\/saves\/heroes$/);
     await expect(page.getByTestId("category-select")).toHaveValue("Kingdom");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    await expect(page.getByTestId("category-select")).toHaveValue("Army");
     await page.keyboard.press("ArrowLeft");
     await expect(page.getByTestId("table-mainHeroArmyValue")).toHaveCount(1);
     await expect(page.getByTestId("category-select")).toHaveValue("Army");
@@ -505,6 +510,7 @@ test("the Army category shows each player's best creature, named", async ({ page
         "Best creature",
         "Strongest hero army strength",
         "Main hero army strength",
+        "Army composition",
     ]);
     await showChart(page, "bestCreature");
     await expect(page.getByRole("heading", { name: "Best creature", level: 2 })).toBeVisible();
@@ -612,6 +618,50 @@ test("every row of a tooltip with pictures is a picture's height, also a row wit
     expect(tops).toHaveLength(8);
     const gaps = tops.slice(1).map((top, i) => Math.round(top - tops[i]!));
     expect(gaps).toEqual(Array(7).fill(32 + 2));
+});
+
+test("Army composition shows each player's creatures for a day", async ({ page }) => {
+    // test_data/creatures: each player has a town's creatures, count equal to level.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, [save("creatures", "[hotseat] 111.GM8"), save("creatures", "[hotseat] 112.GM8")]);
+    await showChart(page, "mainHeroArmyValue");
+    await page.getByTestId("next-chart").click();
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    await expect(page).toHaveURL(/#\/saves\/armyComposition$/);
+    // A column per player, each creature a row with its picture, name and count.
+    await expect(page.locator('[data-testid^="composition-"]')).toHaveCount(8);
+    const red = page.getByTestId("composition-red");
+    await expect(red.locator("li")).toHaveCount(14);
+    const first = red.locator("li").first();
+    await expect(first).toContainText("Archangel");
+    await expect(first).toContainText("7");
+    await expect(first.locator("img")).toHaveAttribute("src", "assets/creatures/ArchAngel.png");
+    await expect.poll(() => first.locator("img").evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(32);
+    // The day steps over the saved days, starting on the last.
+    const shownDay = page.getByTestId("day-shown");
+    const previous = page.getByTestId("previous-day");
+    const next = page.getByTestId("next-day");
+    await expect(shownDay).toHaveText("Day 2");
+    await expect(next).toBeDisabled();
+    await previous.click();
+    await expect(shownDay).toHaveText("Day 1");
+    await expect(previous).toBeDisabled();
+    await next.click();
+    await expect(shownDay).toHaveText("Day 2");
+    await expect(next).toBeDisabled();
+    // No chart to save or to change, but all the charts can still be saved.
+    await expect(page.getByTestId("download-chart")).toHaveCount(0);
+    await expect(page.getByTestId("chart-type")).toHaveCount(0);
+    await expect(page.getByTestId("x-axis")).toHaveCount(0);
+    await expect(page.getByTestId("download-all")).toBeVisible();
+    // A hidden player has no column.
+    await page.getByTestId("chip-red").click();
+    await expect(page.locator('[data-testid^="composition-"]')).toHaveCount(7);
+    await expect(red).toHaveCount(0);
+    await page.getByTestId("chip-red").click();
+    await expect(page.locator('[data-testid^="composition-"]').first()).toHaveAttribute("data-testid", "composition-red");
+    // Eight columns fit within the page: it does not scroll sideways.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test("the Resources chart sums the ticked resources", async ({ page }) => {

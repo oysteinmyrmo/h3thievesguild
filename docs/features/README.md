@@ -14,20 +14,19 @@ fits in the order below.
 
 1. [Artifact charts](../superpowers/specs/2026-12-17-artifact-charts-design.md)
 2. [Hero charts](../superpowers/specs/2026-12-17-hero-charts-design.md)
-3. [Army composition](../superpowers/specs/2026-12-17-army-composition-design.md)
-4. [Battles](../superpowers/specs/2026-12-17-battles-design.md)
-5. [Calculators](../superpowers/specs/2026-12-17-calculators-design.md), each its own spec in turn:
+3. [Battles](../superpowers/specs/2026-12-17-battles-design.md)
+4. [Calculators](../superpowers/specs/2026-12-17-calculators-design.md), each its own spec in turn:
    1. [Handicap](../superpowers/specs/2026-12-17-handicap-calculator-design.md) (built)
    2. Movement
    3. Unit damage
    4. Spell damage
    5. Guard strength
    6. Mage guild research odds (after Mage guilds and spell research)
-6. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)
-7. [Income charts](../superpowers/specs/2026-12-18-income-charts-design.md)
-8. [Mage guilds and spell research](../superpowers/specs/2026-12-18-mage-guilds-design.md)
-9. [Heroes as in game](hero-viewer.md) (long term)
-10. [Map and replay](map-replay.md) (long term, last)
+5. [Phone layout](phone-layout.md) (low priority, but every feature keeps narrow screens in mind)
+6. [Income charts](../superpowers/specs/2026-12-18-income-charts-design.md)
+7. [Mage guilds and spell research](../superpowers/specs/2026-12-18-mage-guilds-design.md)
+8. [Heroes as in game](hero-viewer.md) (long term)
+9. [Map and replay](map-replay.md) (long term, last)
 
 ## Done
 
@@ -45,3 +44,4 @@ fits in the order below.
 - Strongest and main hero army strength (Army), with the hero named and the main hero's changes
   marked; chart descriptions.
 - Resources chart (Economy): tick the resources to sum, with pictures in the tooltips.
+- Army composition (Army): every player's creatures for a day, side by side.
