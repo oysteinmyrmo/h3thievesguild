@@ -3,7 +3,9 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use h3dataset::{Builder, Dataset, DatasetError, DayFiles, DayRange, GameFiles, MAX_DAYS, PlayerSeries, build};
+use h3dataset::{
+    Builder, CreatureCount, Dataset, DatasetError, DayFiles, DayRange, GameFiles, MAX_DAYS, PlayerSeries, build,
+};
 use h3save::Date;
 use serde_json::{Value, json};
 
@@ -754,7 +756,16 @@ fn json_has_the_shape_the_frontend_expects() {
     );
     assert_eq!(
         keys(&json["players"][0]),
-        set(&["id", "name", "color", "eliminatedDay", "values", "labels", "icons"])
+        set(&[
+            "id",
+            "name",
+            "color",
+            "eliminatedDay",
+            "values",
+            "labels",
+            "icons",
+            "creatures"
+        ])
     );
     assert_eq!(keys(&json["heroes"][0]), set(&["id", "name", "owner", "values"]));
     assert_eq!(json["map"]["size"], "S");
@@ -777,6 +788,10 @@ fn json_has_the_shape_the_frontend_expects() {
     assert_eq!(blue["values"]["bestCreature"], json!([356.0, 0.0]));
     assert_eq!(blue["labels"]["bestCreature"], json!(["Air Elemental", null]));
     assert_eq!(blue["icons"]["bestCreature"], json!(["creatures/AirElemental", null]));
+    // A list of creatures on the day Blue is in the game, null the day Blue is out.
+    assert_eq!(keys(&blue["creatures"][0][0]), set(&["name", "icon", "count"]));
+    assert_eq!(blue["creatures"][0][0]["name"], "Air Elemental");
+    assert_eq!(blue["creatures"][1], Value::Null);
     let red = json["players"]
         .as_array()
         .unwrap()
@@ -1163,4 +1178,69 @@ fn every_creature_with_a_name_has_a_picture_in_the_site() {
         h3save::Creature::ALL.len() - 1,
         "one picture per creature, none extra"
     );
+}
+
+#[test]
+fn creatures_are_listed_with_names_and_pictures() {
+    let dataset = dataset_from("creatures", &["[hotseat] 111.GM8", "[hotseat] 112.GM8"]).unwrap();
+    let red = player(&dataset, "red");
+    let day1 = red.creatures[0].as_ref().unwrap();
+    assert_eq!(day1.len(), 14);
+    assert_eq!(
+        day1[0],
+        CreatureCount {
+            name: "Archangel".to_string(),
+            icon: Some("creatures/ArchAngel".to_string()),
+            count: 7,
+        }
+    );
+}
+
+#[test]
+fn creatures_follow_the_days() {
+    let dataset = long_game();
+    for p in &dataset.players {
+        assert_eq!(p.creatures.len(), dataset.days.len(), "{}", p.id);
+        for (day, creatures) in dataset.days.iter().zip(&p.creatures) {
+            if day.file.is_none() {
+                assert!(creatures.is_none(), "{} on day {}", p.id, day.day);
+            }
+        }
+        if let Some(out) = p.eliminated_day {
+            let mut saved_before = None;
+            for (day, creatures) in dataset.days.iter().zip(&p.creatures) {
+                if day.day >= out {
+                    assert!(creatures.is_none(), "{} on day {} after going out", p.id, day.day);
+                } else if day.file.is_some() {
+                    saved_before = Some(creatures);
+                }
+            }
+            assert!(
+                saved_before.unwrap().is_some(),
+                "{} on the saved day before going out",
+                p.id
+            );
+        }
+    }
+    assert!(
+        dataset.players.iter().any(|p| p.eliminated_day.is_some()),
+        "a player goes out"
+    );
+}
+
+#[test]
+fn a_player_without_creatures_has_an_empty_list() {
+    let mut save = h3save::SaveFile::read(test_data("creatures").join("[hotseat] 111.GM8")).unwrap();
+    for hero in save.heroes.iter_mut().filter(|h| h.player == 0) {
+        hero.creatures = [h3save::Creature::EMPTY; h3save::creatures::MAX_STACKS];
+        hero.creature_count = [0; h3save::creatures::MAX_STACKS];
+    }
+    for town in save.towns.iter_mut().filter(|t| t.owner == 0) {
+        town.creatures = [h3save::Creature::EMPTY; h3save::creatures::MAX_STACKS];
+        town.creature_count = [0; h3save::creatures::MAX_STACKS];
+    }
+    let mut builder = Builder::new();
+    builder.add_save("cleared", &save);
+    let dataset = builder.finish().unwrap();
+    assert_eq!(player(&dataset, "red").creatures, vec![Some(vec![])]);
 }
