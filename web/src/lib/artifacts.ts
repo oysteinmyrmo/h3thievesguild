@@ -23,7 +23,7 @@ export const ARTIFACT_CLASS_NAMES: Record<ArtifactClass, string> = {
 };
 
 /** Ticked at first: every class but Combination, which is rare. */
-export const DEFAULT_ARTIFACT_CLASSES: ArtifactClass[] = ["treasure", "minor", "major", "relic", "scrolls"];
+export const DEFAULT_ARTIFACT_CLASSES: readonly ArtifactClass[] = ["treasure", "minor", "major", "relic", "scrolls"];
 
 /** The three charts the page shows. */
 export const ARTIFACT_CHARTS = { value: "artifactValue", count: "artifactCount", best: "bestArtifact" } as const;

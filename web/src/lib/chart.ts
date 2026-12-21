@@ -1,7 +1,7 @@
 // ECharts options for a player statistic: one line per player in the player's colour.
 
-import { axisLabel, escapeHtml, formatAxis, formatShare, formatValue, longDate } from "./format";
 import { DEFAULT_ARTIFACT_CLASSES, artifactBreakdown, type ArtifactClass } from "./artifacts";
+import { axisLabel, escapeHtml, formatAxis, formatShare, formatValue, longDate } from "./format";
 import { displayName, type PlayerNames } from "./names";
 import type { ChartType, XAxisMode } from "./options";
 import { RESOURCE_IDS, RESOURCE_NAMES, RESOURCES_STAT_ID, resourceIcon, type ResourceId } from "./resources";

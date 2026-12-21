@@ -64,6 +64,15 @@ describe("the artifact classes", () => {
         // A copy, so changing it leaves the default alone.
         expect(cleanArtifactClasses(undefined)).not.toBe(DEFAULT_ARTIFACT_CLASSES);
     });
+
+    it("keep the default read-only, so no caller can change it", () => {
+        // Checked by the type checker (npm run check): the default cannot be changed in place.
+        const change = () => {
+            // @ts-expect-error The default is read-only.
+            DEFAULT_ARTIFACT_CLASSES.push("combination");
+        };
+        expect(typeof change).toBe("function");
+    });
 });
 
 describe("the artifact charts", () => {

@@ -18,8 +18,9 @@ that turns a game's saves into series for plotting.
 - Reads the in-game date (month, week and day).
 - Reads each player's resources, heroes on the map and towns.
 - Builds a data set from the saves of one game: per-day series of each player's resources, army
-  strength, best creature (with its name), heroes and towns, and each hero's level, experience
-  and primary skills. Saves from different games, or two saves from the same day, are reported
+  strength, best creature (with its name), heroes and towns, the value, count and best (with its
+  name) of the artifacts the heroes carry in each class, and each hero's level, experience and
+  primary skills. Saves from different games, or two saves from the same day, are reported
   as errors naming the files. Days without a save stay on the x-axis with empty values, and come
   with a warning to show the user before going on.
 - Factory and Bulwark: their creatures and AI values, town names, and Bulwark's Runes skill.
