@@ -152,6 +152,8 @@ pub struct CreatureCount {
     pub icon: Option<String>,
     /// How many the player has, all stacks added up.
     pub count: u32,
+    /// The creature's AI value per creature, by which the list is sorted; 0 if unknown.
+    pub value: u32,
 }
 
 impl CreatureCount {
@@ -163,6 +165,7 @@ impl CreatureCount {
                 .unwrap_or_else(|| format!("Creature {}", creature.0)),
             icon: creature.name().map(|name| format!("creatures/{name}")),
             count,
+            value: creature.ai_value().unwrap_or(0),
         }
     }
 }

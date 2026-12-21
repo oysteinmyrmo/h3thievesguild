@@ -789,7 +789,7 @@ fn json_has_the_shape_the_frontend_expects() {
     assert_eq!(blue["labels"]["bestCreature"], json!(["Air Elemental", null]));
     assert_eq!(blue["icons"]["bestCreature"], json!(["creatures/AirElemental", null]));
     // A list of creatures on the day Blue is in the game, null the day Blue is out.
-    assert_eq!(keys(&blue["creatures"][0][0]), set(&["name", "icon", "count"]));
+    assert_eq!(keys(&blue["creatures"][0][0]), set(&["name", "icon", "count", "value"]));
     assert_eq!(blue["creatures"][0][0]["name"], "Air Elemental");
     assert_eq!(blue["creatures"][1], Value::Null);
     let red = json["players"]
@@ -1192,6 +1192,7 @@ fn creatures_are_listed_with_names_and_pictures() {
             name: "Archangel".to_string(),
             icon: Some("creatures/ArchAngel".to_string()),
             count: 7,
+            value: 8776,
         }
     );
 }
@@ -1292,4 +1293,25 @@ fn creatures_are_null_before_the_player_is_in_the_game() {
     assert_eq!(red.creatures.len(), 2);
     assert_eq!(red.creatures[0], None);
     assert_eq!(red.creatures[1].as_ref().map(Vec::len), Some(14));
+}
+
+#[test]
+fn each_creature_has_its_value_per_creature() {
+    let dataset = dataset_from("creatures", &["[hotseat] 111.GM8", "[hotseat] 112.GM8"]).unwrap();
+    let mut checked = 0;
+    for p in &dataset.players {
+        for list in p.creatures.iter().flatten() {
+            for entry in list {
+                let creature = h3save::Creature::ALL
+                    .iter()
+                    .find(|c| c.display_name().as_deref() == Some(entry.name.as_str()))
+                    .unwrap_or_else(|| panic!("no creature named {}", entry.name));
+                assert_eq!(Some(entry.value), creature.ai_value(), "{}", entry.name);
+                checked += 1;
+            }
+            let values: Vec<u32> = list.iter().map(|c| c.value).collect();
+            assert!(values.windows(2).all(|w| w[0] >= w[1]), "{}: {values:?}", p.id);
+        }
+    }
+    assert!(checked > 200, "{checked} creatures checked");
 }
