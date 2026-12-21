@@ -53,11 +53,21 @@ fn some(values: &[u32]) -> Vec<Option<f64>> {
 
 /// Labels for the statistics that have them, and only on days with a value: none on a missing
 /// day or the day the player is eliminated (`out`, a day index). A picture with every best
-/// creature, and none with a hero's name.
+/// creature and best artifact, and none with a hero's name.
 fn check_labels(p: &PlayerSeries, days: usize, out: Option<usize>) {
     assert_eq!(
         p.labels.keys().map(String::as_str).collect::<Vec<_>>(),
-        ["bestCreature", "mainHeroArmyValue", "strongestHeroArmyValue"]
+        [
+            "bestArtifactCombination",
+            "bestArtifactMajor",
+            "bestArtifactMinor",
+            "bestArtifactRelic",
+            "bestArtifactScrolls",
+            "bestArtifactTreasure",
+            "bestCreature",
+            "mainHeroArmyValue",
+            "strongestHeroArmyValue"
+        ]
     );
     for (stat, row) in &p.labels {
         assert_eq!(row.len(), days);
@@ -71,7 +81,7 @@ fn check_labels(p: &PlayerSeries, days: usize, out: Option<usize>) {
     assert_eq!(p.icons.keys().collect::<Vec<_>>(), p.labels.keys().collect::<Vec<_>>());
     for (stat, row) in &p.icons {
         assert_eq!(row.len(), days);
-        if stat == "bestCreature" {
+        if stat == "bestCreature" || stat.starts_with("bestArtifact") {
             assert!(
                 row.iter().zip(&p.labels[stat]).all(|(i, l)| i.is_some() == l.is_some()),
                 "{} {stat}",
@@ -117,7 +127,7 @@ fn check_shape(dataset: &Dataset) {
     // The player statistics come by category: each once, in this order, its statistics together.
     let mut groups: Vec<&str> = dataset.player_stats.iter().map(|s| s.group).collect();
     groups.dedup();
-    assert_eq!(groups, ["Economy", "Army", "Kingdom", "Map"]);
+    assert_eq!(groups, ["Economy", "Army", "Kingdom", "Artifacts", "Map"]);
     let hero_stats: BTreeSet<&str> = dataset.hero_stats.iter().map(|s| s.id).collect();
     assert_eq!(hero_stats.len(), dataset.hero_stats.len(), "unique hero stat IDs");
     let ids: Vec<&str> = dataset.players.iter().map(|p| p.id.as_str()).collect();
@@ -395,7 +405,7 @@ fn the_hero_army_charts_follow_best_creature_with_descriptions() {
         dataset
             .player_stats
             .iter()
-            .filter(|s| !s.id.contains("HeroArmy"))
+            .filter(|s| !s.id.contains("HeroArmy") && s.group != "Artifacts")
             .all(|s| s.description.is_none())
     );
     assert!(dataset.hero_stats.iter().all(|s| s.description.is_none()));
@@ -1162,5 +1172,140 @@ fn every_creature_with_a_name_has_a_picture_in_the_site() {
         pictures,
         h3save::Creature::ALL.len() - 1,
         "one picture per creature, none extra"
+    );
+}
+
+/// The four `artifacts` saves, days 1 to 4.
+fn artifacts_game() -> Dataset {
+    let files = [
+        "[hotseat] 111.GM8",
+        "[hotseat] 112.GM8",
+        "[hotseat] 113.GM8",
+        "[hotseat] 114.GM8",
+    ];
+    let dataset = dataset_from("artifacts", &files).unwrap();
+    check_shape(&dataset);
+    dataset
+}
+
+const CLASSES: [&str; 6] = ["Treasure", "Minor", "Major", "Relic", "Combination", "Scrolls"];
+
+#[test]
+fn artifact_statistics_follow_kingdom() {
+    let dataset = artifacts_game();
+    let ids: Vec<&str> = dataset.player_stats.iter().map(|s| s.id).collect();
+    let towns = ids.iter().position(|&id| id == "towns").unwrap();
+    let map = ids.iter().position(|&id| id == "mapExplored").unwrap();
+    let expected: Vec<String> = CLASSES
+        .iter()
+        .flat_map(|c| {
+            [
+                format!("artifactValue{c}"),
+                format!("artifactCount{c}"),
+                format!("bestArtifact{c}"),
+            ]
+        })
+        .collect();
+    assert_eq!(ids[towns + 1..map], expected);
+    let stat = |id: &str| dataset.player_stats.iter().find(|s| s.id == id).unwrap();
+    for (class, lower) in CLASSES
+        .iter()
+        .zip(["treasure", "minor", "major", "relic", "combination", "scrolls"])
+    {
+        let value = stat(&format!("artifactValue{class}"));
+        let count = stat(&format!("artifactCount{class}"));
+        let best = stat(&format!("bestArtifact{class}"));
+        assert_eq!(value.name, format!("Artifact value ({lower})"));
+        assert_eq!(count.name, format!("Artifact count ({lower})"));
+        assert_eq!(best.name, format!("Best artifact ({lower})"));
+        for s in [value, count, best] {
+            assert_eq!((s.group, s.unit), ("Artifacts", h3dataset::Unit::Count), "{}", s.id);
+        }
+        assert_eq!(
+            value.description,
+            Some("Cost of the heroes' artifacts; scrolls by spell level.")
+        );
+        assert_eq!(count.description, Some("Artifacts the heroes wear or carry."));
+        assert_eq!(best.description, Some("Each player's most valuable artifact."));
+    }
+}
+
+/// The value, count, best value and best artifact's name of one class for a player on a day.
+fn artifact_class(dataset: &Dataset, id: &str, day: usize, class: &str) -> (f64, f64, f64, Option<String>) {
+    let p = player(dataset, id);
+    (
+        p.values[&format!("artifactValue{class}")][day].unwrap(),
+        p.values[&format!("artifactCount{class}")][day].unwrap(),
+        p.values[&format!("bestArtifact{class}")][day].unwrap(),
+        p.labels[&format!("bestArtifact{class}")][day].clone(),
+    )
+}
+
+#[test]
+fn artifact_values_per_class() {
+    // Red on day 2, from test_data/artifacts/info.txt. War machines and the spell book do not
+    // count, and the slots a combination artifact blocks are empty.
+    let dataset = artifacts_game();
+    let day = 1;
+    let class = |c| artifact_class(&dataset, "red", day, c);
+    let name = |n: &str| Some(n.to_string());
+    // Mephala's Necklace of Swiftness.
+    assert_eq!(class("Treasure"), (5000.0, 1.0, 5000.0, name("Necklace of Swiftness")));
+    // Mephala's Crown of the Supreme Magi 5000 and Boots of Speed 6000, Piquedram's
+    // Equestrian's Gloves 3000: 14,000.
+    assert_eq!(class("Minor"), (14000.0, 3.0, 6000.0, name("Boots of Speed")));
+    // Mephala: Cape of Velocity 10000, Ogre's Club of Havoc 5000, Targ of the Rampaging Ogre
+    // 5000, Tunic of the Cyclops King 5000, Ring of Oblivion 7500, Cape of Silence 7500 (40,000).
+    // Piquedram: Ambassador's Sash, Statesman's Medal, Diplomat's Ring, Ring of the Wayfarer,
+    // 5000 each (20,000). Fiona: Surcoat of Counterpoise 4000, Garniture of Interference 2000
+    // (6,000). 66,000 in 12.
+    assert_eq!(class("Major"), (66000.0, 12.0, 10000.0, name("Cape of Velocity")));
+    // Fiona's Boots of Polarity.
+    assert_eq!(class("Relic"), (6000.0, 1.0, 6000.0, name("Boots of Polarity")));
+    // Orrin: Admiral's Hat 25000, Cornucopia 20000, Bow of the Sharpshooter 12000, Ironfist of
+    // the Ogre 20000, Golden Goose 22500, Wizard's Well 3000, Ring of the Magi 3000, Diplomat's
+    // Cloak 15000, Pendant of Reflection 12000: 132,500 in 9, each once.
+    assert_eq!(class("Combination"), (132_500.0, 9.0, 25000.0, name("Admiral's Hat")));
+    // No scrolls: 0, and no name.
+    assert_eq!(class("Scrolls"), (0.0, 0.0, 0.0, None));
+    assert_eq!(player(&dataset, "red").icons["bestArtifactScrolls"][day], None);
+    assert_eq!(
+        player(&dataset, "red").icons["bestArtifactMajor"][day].as_deref(),
+        Some("artifacts/CapeOfVelocity.gif")
+    );
+    // Day 1: only war machines and spell books.
+    for c in CLASSES {
+        assert_eq!(artifact_class(&dataset, "red", 0, c), (0.0, 0.0, 0.0, None), "{c}");
+    }
+}
+
+#[test]
+fn scrolls_are_valued_by_spell_level() {
+    let dataset = artifacts_game();
+    // Green on day 2: Neela's scrolls. Clone 8000 and Counterstrike 8000 (level 4), Cure, Curse
+    // and Dispel 500 each (level 1), Death Ripple, Disguise and Disrupting Ray 2000 each (level
+    // 2), Destroy Undead 3000 (level 3), Dimension Door 20000: 46,500 in 10.
+    assert_eq!(
+        artifact_class(&dataset, "green", 1, "Scrolls"),
+        (
+            46500.0,
+            10.0,
+            20000.0,
+            Some("Spell scroll (Dimension Door)".to_string())
+        )
+    );
+    assert_eq!(
+        player(&dataset, "green").icons["bestArtifactScrolls"][1].as_deref(),
+        Some("artifacts/SpellScroll.webp")
+    );
+    // Teal on day 2. Tyris: Summon Boat 500, Teleport 3000, Town Portal 20000, View Air 500,
+    // View Earth 500, Visions 2000, Summon Water Elemental 10000, Water Walk 20000, Weakness
+    // 2000 (58,500). Rissa: Magic Mirror 10000, Meteor Shower 8000, Mirth 3000, Misfortune 3000,
+    // Prayer 8000, Precision 2000, Protection from Earth 3000, from Water 500, from Air 2000,
+    // from Fire 500 (40,000). 98,500 in 19. Town Portal and Water Walk tie; the lower spell ID,
+    // Water Walk, is named.
+    assert_eq!(
+        artifact_class(&dataset, "teal", 1, "Scrolls"),
+        (98500.0, 19.0, 20000.0, Some("Spell scroll (Water Walk)".to_string()))
     );
 }

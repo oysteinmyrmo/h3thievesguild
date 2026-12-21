@@ -77,7 +77,7 @@ test("the dropdowns choose the category and the chart, and Back returns to the o
     await choose(page, RESOURCES);
     const category = page.getByTestId("category-select");
     const chart = page.getByTestId("chart-select");
-    await expect(category.locator("option")).toHaveText(["Economy", "Army", "Kingdom", "Map"]);
+    await expect(category.locator("option")).toHaveText(["Economy", "Army", "Kingdom", "Artifacts", "Map"]);
     // The chart dropdown lists the charts of the chosen category only.
     await expect(chart.locator("option")).toHaveText(["Gold", "Resources"]);
     await chart.selectOption("resources");
@@ -393,11 +393,12 @@ test("all charts download as PNG images in one ZIP file", async ({ page }) => {
     // Read the central directory: one PNG image per chart.
     const end = zip.length - 22;
     expect(zip.readUInt32LE(end)).toBe(0x06054b50);
-    // The six resources are one Resources chart; the two hero army charts are new.
-    expect(zip.readUInt16LE(end + 10)).toBe(13);
+    // The six resources are one Resources chart; the two hero army charts are new; the 18
+    // artifact statistics, one chart each until the page combines them.
+    expect(zip.readUInt16LE(end + 10)).toBe(31);
     let pos = zip.readUInt32LE(end + 16);
     const names: string[] = [];
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 31; i++) {
         const nameLength = zip.readUInt16LE(pos + 28);
         const local = zip.readUInt32LE(pos + 42);
         names.push(zip.subarray(pos + 46, pos + 46 + nameLength).toString("utf8"));
@@ -409,7 +410,7 @@ test("all charts download as PNG images in one ZIP file", async ({ page }) => {
     expect(names).toContain("SaveGameTester_Resources - Kingdom army strength.png");
     expect(names).toContain("SaveGameTester_Resources - Best creature.png");
     expect(names).toContain("SaveGameTester_Resources - Main hero army strength.png");
-    expect(new Set(names).size).toBe(13);
+    expect(new Set(names).size).toBe(31);
     expect(names).toContain("SaveGameTester_Resources - Resources.png");
     expect(names).not.toContain("SaveGameTester_Resources - Wood.png");
     await expect(page.getByTestId("download-all")).toBeEnabled();

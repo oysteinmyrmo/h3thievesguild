@@ -1,7 +1,7 @@
 //! The statistics in a data set: what each is called and how it is read from a save.
 
 use h3save::player::Player;
-use h3save::{Hero, SaveFile};
+use h3save::{ArtifactEntry, ArtifactGroup, Hero, SaveFile};
 use serde::Serialize;
 
 /// Describes one statistic, so the frontend can list and label it.
@@ -149,6 +149,55 @@ fn count(n: usize) -> f64 {
     u32::try_from(n).map_or(f64::from(u32::MAX), f64::from)
 }
 
+const ARTIFACT_VALUE: &str = "Cost of the heroes' artifacts; scrolls by spell level.";
+const ARTIFACT_COUNT: &str = "Artifacts the heroes wear or carry.";
+const BEST_ARTIFACT: &str = "Each player's most valuable artifact.";
+
+/// The artifacts of a class that the player's heroes wear or carry, with their values.
+fn artifacts(player: &Player, group: ArtifactGroup) -> impl Iterator<Item = (ArtifactEntry, u32)> + '_ {
+    player
+        .heroes()
+        .iter()
+        .flat_map(|hero| hero.artifacts.iter())
+        .filter_map(move |entry| match entry.chart_value() {
+            Some((g, value)) if g == group => Some((*entry, value)),
+            _ => None,
+        })
+}
+
+fn artifact_value(player: &Player, group: ArtifactGroup) -> f64 {
+    big(artifacts(player, group).fold(0u64, |sum, (_, value)| sum.saturating_add(u64::from(value))))
+}
+
+fn artifact_count(player: &Player, group: ArtifactGroup) -> f64 {
+    count(artifacts(player, group).count())
+}
+
+/// The most valuable artifact of a class. On a tie, the lowest artifact ID, then for scrolls the
+/// lowest spell ID, so the same artifact is named whatever order the heroes carry them in.
+fn best_artifact(player: &Player, group: ArtifactGroup) -> Option<(ArtifactEntry, u32)> {
+    artifacts(player, group).max_by_key(|(entry, value)| {
+        (
+            *value,
+            std::cmp::Reverse(entry.artifact),
+            std::cmp::Reverse(entry.scroll_spell_id),
+        )
+    })
+}
+
+fn best_artifact_value(player: &Player, group: ArtifactGroup) -> f64 {
+    best_artifact(player, group).map_or(0.0, |(_, value)| f64::from(value))
+}
+
+/// The best artifact of a class, named and with its picture.
+fn best_artifact_label(player: &Player, group: ArtifactGroup) -> Option<Label> {
+    let (entry, _) = best_artifact(player, group)?;
+    Some(Label {
+        text: entry.chart_name()?,
+        icon: entry.chart_icon(),
+    })
+}
+
 /// Statistics of each player, in the order the frontend should list them.
 pub(crate) const PLAYER_STATS: &[PlayerStat] = &[
     PlayerStat {
@@ -245,6 +294,171 @@ pub(crate) const PLAYER_STATS: &[PlayerStat] = &[
         info: info("towns", "Towns", "Kingdom"),
         read: |p, _| count(p.towns().len()),
         label: None,
+    },
+    PlayerStat {
+        info: described(
+            "artifactValueTreasure",
+            "Artifact value (treasure)",
+            "Artifacts",
+            ARTIFACT_VALUE,
+        ),
+        read: |p, _| artifact_value(p, ArtifactGroup::Treasure),
+        label: None,
+    },
+    PlayerStat {
+        info: described(
+            "artifactCountTreasure",
+            "Artifact count (treasure)",
+            "Artifacts",
+            ARTIFACT_COUNT,
+        ),
+        read: |p, _| artifact_count(p, ArtifactGroup::Treasure),
+        label: None,
+    },
+    PlayerStat {
+        info: described(
+            "bestArtifactTreasure",
+            "Best artifact (treasure)",
+            "Artifacts",
+            BEST_ARTIFACT,
+        ),
+        read: |p, _| best_artifact_value(p, ArtifactGroup::Treasure),
+        label: Some(|p, _| best_artifact_label(p, ArtifactGroup::Treasure)),
+    },
+    PlayerStat {
+        info: described(
+            "artifactValueMinor",
+            "Artifact value (minor)",
+            "Artifacts",
+            ARTIFACT_VALUE,
+        ),
+        read: |p, _| artifact_value(p, ArtifactGroup::Minor),
+        label: None,
+    },
+    PlayerStat {
+        info: described(
+            "artifactCountMinor",
+            "Artifact count (minor)",
+            "Artifacts",
+            ARTIFACT_COUNT,
+        ),
+        read: |p, _| artifact_count(p, ArtifactGroup::Minor),
+        label: None,
+    },
+    PlayerStat {
+        info: described("bestArtifactMinor", "Best artifact (minor)", "Artifacts", BEST_ARTIFACT),
+        read: |p, _| best_artifact_value(p, ArtifactGroup::Minor),
+        label: Some(|p, _| best_artifact_label(p, ArtifactGroup::Minor)),
+    },
+    PlayerStat {
+        info: described(
+            "artifactValueMajor",
+            "Artifact value (major)",
+            "Artifacts",
+            ARTIFACT_VALUE,
+        ),
+        read: |p, _| artifact_value(p, ArtifactGroup::Major),
+        label: None,
+    },
+    PlayerStat {
+        info: described(
+            "artifactCountMajor",
+            "Artifact count (major)",
+            "Artifacts",
+            ARTIFACT_COUNT,
+        ),
+        read: |p, _| artifact_count(p, ArtifactGroup::Major),
+        label: None,
+    },
+    PlayerStat {
+        info: described("bestArtifactMajor", "Best artifact (major)", "Artifacts", BEST_ARTIFACT),
+        read: |p, _| best_artifact_value(p, ArtifactGroup::Major),
+        label: Some(|p, _| best_artifact_label(p, ArtifactGroup::Major)),
+    },
+    PlayerStat {
+        info: described(
+            "artifactValueRelic",
+            "Artifact value (relic)",
+            "Artifacts",
+            ARTIFACT_VALUE,
+        ),
+        read: |p, _| artifact_value(p, ArtifactGroup::Relic),
+        label: None,
+    },
+    PlayerStat {
+        info: described(
+            "artifactCountRelic",
+            "Artifact count (relic)",
+            "Artifacts",
+            ARTIFACT_COUNT,
+        ),
+        read: |p, _| artifact_count(p, ArtifactGroup::Relic),
+        label: None,
+    },
+    PlayerStat {
+        info: described("bestArtifactRelic", "Best artifact (relic)", "Artifacts", BEST_ARTIFACT),
+        read: |p, _| best_artifact_value(p, ArtifactGroup::Relic),
+        label: Some(|p, _| best_artifact_label(p, ArtifactGroup::Relic)),
+    },
+    PlayerStat {
+        info: described(
+            "artifactValueCombination",
+            "Artifact value (combination)",
+            "Artifacts",
+            ARTIFACT_VALUE,
+        ),
+        read: |p, _| artifact_value(p, ArtifactGroup::Combination),
+        label: None,
+    },
+    PlayerStat {
+        info: described(
+            "artifactCountCombination",
+            "Artifact count (combination)",
+            "Artifacts",
+            ARTIFACT_COUNT,
+        ),
+        read: |p, _| artifact_count(p, ArtifactGroup::Combination),
+        label: None,
+    },
+    PlayerStat {
+        info: described(
+            "bestArtifactCombination",
+            "Best artifact (combination)",
+            "Artifacts",
+            BEST_ARTIFACT,
+        ),
+        read: |p, _| best_artifact_value(p, ArtifactGroup::Combination),
+        label: Some(|p, _| best_artifact_label(p, ArtifactGroup::Combination)),
+    },
+    PlayerStat {
+        info: described(
+            "artifactValueScrolls",
+            "Artifact value (scrolls)",
+            "Artifacts",
+            ARTIFACT_VALUE,
+        ),
+        read: |p, _| artifact_value(p, ArtifactGroup::Scrolls),
+        label: None,
+    },
+    PlayerStat {
+        info: described(
+            "artifactCountScrolls",
+            "Artifact count (scrolls)",
+            "Artifacts",
+            ARTIFACT_COUNT,
+        ),
+        read: |p, _| artifact_count(p, ArtifactGroup::Scrolls),
+        label: None,
+    },
+    PlayerStat {
+        info: described(
+            "bestArtifactScrolls",
+            "Best artifact (scrolls)",
+            "Artifacts",
+            BEST_ARTIFACT,
+        ),
+        read: |p, _| best_artifact_value(p, ArtifactGroup::Scrolls),
+        label: Some(|p, _| best_artifact_label(p, ArtifactGroup::Scrolls)),
     },
     PlayerStat {
         info: percent("mapExplored", "Map explored", "Map"),
