@@ -28,27 +28,36 @@
     <div class="columns">
         {#each shown as column (column.id)}
             <section class="column" data-testid={`composition-${column.id}`} aria-label={column.name}>
+                <!-- Two lines, so the columns can be narrow: who, then their strength or why there is nothing below. -->
                 <h3>
-                    <span class="dot" style:background={column.color}></span>
-                    <span class="name">{column.name}</span>
-                    {#if column.strength !== null}
+                    <span class="who" title={column.name}>
+                        <span class="dot" style:background={column.color}></span>
+                        <span class="name">{column.name}</span>
+                    </span>
+                    {#if column.note}
+                        <span class="note">{column.note}</span>
+                    {:else if column.strength !== null}
                         <span class="strength" data-testid={`composition-strength-${column.id}`}>
                             {formatValue(column.strength, "count")}
                         </span>
                     {/if}
                 </h3>
-                {#if column.note}
-                    <p class="note">{column.note}</p>
-                {:else}
+                {#if !column.note}
+                    <!-- The picture and the count; the name is the picture's text, shown on hover. -->
                     <ul>
                         {#each column.creatures as creature, i (i)}
                             <li>
                                 {#if creature.icon}
-                                    <img src={`assets/${creature.icon}.png`} alt="" width="32" height="32" />
+                                    <img
+                                        src={`assets/${creature.icon}.png`}
+                                        alt={creature.name}
+                                        title={creature.name}
+                                        width="32"
+                                        height="32"
+                                    />
                                 {:else}
-                                    <span class="no-picture"></span>
+                                    <span class="no-picture" title={creature.name}>{creature.name}</span>
                                 {/if}
-                                <span class="creature">{creature.name}</span>
                                 <span class="count">{formatValue(creature.count, "count")}</span>
                             </li>
                         {/each}
@@ -73,7 +82,7 @@
        shown: the columns grow down the page as needed. */
     .columns {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%), 1fr));
         align-content: start;
         gap: 16px;
     }
@@ -85,11 +94,17 @@
     }
 
     h3 {
+        display: grid;
+        gap: 2px;
+        margin: 0 0 6px;
+        font-size: 14px;
+    }
+
+    .who {
         display: flex;
         align-items: center;
         gap: 6px;
-        margin: 0 0 6px;
-        font-size: 14px;
+        min-width: 0;
     }
 
     .dot {
@@ -127,37 +142,43 @@
     }
 
     li {
-        display: grid;
-        grid-template-columns: 32px minmax(0, 1fr) auto;
+        display: flex;
         align-items: center;
         gap: 8px;
         font-size: 13px;
         color: var(--text);
     }
 
-    img,
-    .no-picture {
+    img {
         display: block;
+        flex: none;
         width: 32px;
         height: 32px;
         /* The pictures are not square: fit them in without stretching. */
         object-fit: contain;
     }
 
-    .creature {
+    /* A creature without a picture: its name in a box the picture's height. */
+    .no-picture {
+        display: flex;
+        align-items: center;
+        min-width: 32px;
+        height: 32px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        font-size: 12px;
+        color: var(--text-muted);
     }
 
     .count {
+        flex: none;
+        margin-left: auto;
         text-align: right;
         font-variant-numeric: tabular-nums;
     }
 
-    /* The strength lines up with the counts below it. */
     .strength {
-        margin-left: auto;
         color: var(--text-muted);
         font-weight: 400;
         font-variant-numeric: tabular-nums;
@@ -171,8 +192,8 @@
     }
 
     .note {
-        margin: 0;
         color: var(--text-muted);
         font-size: 13px;
+        font-weight: 400;
     }
 </style>

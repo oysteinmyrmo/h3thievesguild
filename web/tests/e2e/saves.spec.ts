@@ -648,7 +648,7 @@ test("Army composition shows each player's creatures for a day", async ({ page }
     await expect(red.locator("li")).toHaveCount(7);
     await expect(page.getByTestId("composition-more-red")).toHaveText("and 7 more");
     const first = red.locator("li").first();
-    await expect(first).toContainText("Archangel");
+    await expect(first.locator("img")).toHaveAttribute("alt", "Archangel");
     await expect(first).toContainText("7");
     await expect(first.locator("img")).toHaveAttribute("src", "assets/creatures/ArchAngel.png");
     await expect.poll(() => first.locator("img").evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(32);
@@ -710,9 +710,9 @@ test("Army composition shows the top creatures, in the order chosen, and remembe
     await expect(page.getByTestId("composition-more-red")).toHaveCount(0);
     // By Highest value (count × value per creature), Pink's 1,234 Sea Dogs come before her 2 Azure Dragons.
     const pink = page.getByTestId("composition-pink").locator("li");
-    await expect(pink.first()).toContainText("Azure Dragon");
+    await expect(pink.first().locator("img")).toHaveAttribute("alt", "Azure Dragon");
     await order.selectOption({ label: "Highest value" });
-    await expect(pink.first()).toContainText("Sea Dog");
+    await expect(pink.first().locator("img")).toHaveAttribute("alt", "Sea Dog");
     await expect(pink.first()).toContainText("1,234");
     // Changing either leaves the day where it was.
     await page.getByTestId("previous-day").click();
@@ -721,12 +721,33 @@ test("Army composition shows the top creatures, in the order chosen, and remembe
     await expect(red.locator("li")).toHaveCount(3);
     await expect(page.getByTestId("composition-more-red")).toHaveText("and 11 more");
     await order.selectOption({ label: "Best creature" });
-    await expect(pink.first()).toContainText("Azure Dragon");
+    await expect(pink.first().locator("img")).toHaveAttribute("alt", "Azure Dragon");
     await expect(page.getByTestId("day-shown")).toHaveText("Day 1");
     // The choice is remembered.
     await page.reload();
     await expect(page.getByTestId("composition-top")).toHaveValue("3");
     await expect(page.getByTestId("composition-red").locator("li")).toHaveCount(3);
+});
+
+test("Army composition rows are a picture and a count, the name on hover", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, CREATURES);
+    await showChart(page, "mainHeroArmyValue");
+    await page.getByTestId("next-chart").click();
+    await page.getByTestId("composition-top").selectOption({ label: "All" });
+    const first = page.getByTestId("composition-red").locator("li").first();
+    const picture = first.locator("img");
+    await expect(picture).toHaveAttribute("alt", "Archangel");
+    await expect(picture).toHaveAttribute("title", "Archangel");
+    // The name is not written out in the row: only the count is.
+    await expect(first).toHaveText("7");
+    await expect(page.getByTestId("composition-red").locator("li")).toHaveCount(14);
+    // The heading is two lines: the dot and name, then the strength.
+    const heading = page.getByTestId("composition-red").locator("h3");
+    const name = heading.getByText("Red", { exact: true });
+    const strength = page.getByTestId("composition-strength-red");
+    expect((await strength.boundingBox())!.y).toBeGreaterThan((await name.boundingBox())!.y + 8);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test("the Kingdom army strength strip chooses the Army composition day", async ({ page }) => {
