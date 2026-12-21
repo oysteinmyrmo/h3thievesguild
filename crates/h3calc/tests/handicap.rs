@@ -147,7 +147,7 @@ fn severe_rounds_each_resource_down() {
             }
         );
     }
-    assert!(result.transfers.is_empty());
+    assert_eq!(result.transfers, []);
 }
 
 const NOTHING: Amounts = Amounts {
@@ -167,7 +167,7 @@ fn impossible_shares_nothing() {
     for player in &result.players {
         assert_eq!(player.resources, NOTHING);
     }
-    assert!(result.transfers.is_empty());
+    assert_eq!(result.transfers, []);
 }
 
 #[test]
