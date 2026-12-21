@@ -78,8 +78,8 @@
         gap: 12px;
     }
 
-    /* Columns side by side, wrapping onto more rows when they do not fit. Every creature is
-       shown: the columns grow down the page as needed. */
+    /* Columns side by side, wrapping onto more rows when they do not fit. The columns grow down
+       the page as far as Show lets them. */
     .columns {
         display: grid;
         /* Narrow enough for eight players across on a wide screen; a picture and a five-digit count still fit. */
@@ -142,8 +142,11 @@
         gap: 2px;
     }
 
+    /* No wider than the column, so a long name without a picture is cut short rather than
+       spilling into the next column. */
     li {
         display: flex;
+        min-width: 0;
         align-items: center;
         gap: 8px;
         font-size: 13px;
@@ -159,12 +162,13 @@
         object-fit: contain;
     }
 
-    /* A creature without a picture: its name in a box the picture's height. */
+    /* A creature without a picture: its name in a box the picture's height, cut short with "…".
+       A block, not a flex box: text-overflow works only on a block. */
     .no-picture {
-        display: flex;
-        align-items: center;
+        display: block;
         min-width: 32px;
         height: 32px;
+        line-height: 32px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;

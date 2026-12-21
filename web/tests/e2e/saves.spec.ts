@@ -696,6 +696,20 @@ test("Army composition shows the top creatures, in the order chosen, and remembe
     await expect(page.getByTestId("composition-strength-red")).toHaveText(strength!);
     // The name is in the page's text colour, the dot in the player's.
     const red = page.getByTestId("composition-red");
+    const colours = await red.locator("h3").evaluate((heading) => {
+        const probe = document.createElement("span");
+        probe.style.color = getComputedStyle(document.documentElement).getPropertyValue("--text");
+        document.body.append(probe);
+        const text = getComputedStyle(probe).color;
+        probe.remove();
+        return {
+            text,
+            name: getComputedStyle(heading.querySelector(".name")!).color,
+            dot: getComputedStyle(heading.querySelector(".dot")!).backgroundColor,
+        };
+    });
+    expect(colours.name).toBe(colours.text);
+    expect(colours.dot).toBe("rgb(248, 0, 0)");
     const show = page.getByTestId("composition-top");
     const order = page.getByTestId("composition-order");
     await expect(show.locator("option")).toHaveText(["Top 3", "Top 7", "Top 10", "Top 15", "Top 20", "All"]);
@@ -778,6 +792,37 @@ test("Army composition columns are narrow, and still fit a five-digit count", as
         return { width: Math.round(column.width), overflow: row.scrollWidth - row.clientWidth, height: row.getBoundingClientRect().height };
     });
     expect(fits).toEqual({ width: 84, overflow: 0, height: 32 });
+    // Eight columns across at 1400 px.
+    await page.reload();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await expect(page.locator(COLUMNS)).toHaveCount(8);
+    const wide = await page.locator(COLUMNS).evaluateAll((columns) => columns.map((c) => c.getBoundingClientRect().top));
+    expect(new Set(wide).size).toBe(1);
+});
+
+test("an Army composition creature without a picture shows its name, cut short to fit", async ({ page }) => {
+    await choose(page, CREATURES);
+    await showChart(page, "mainHeroArmyValue");
+    await page.evaluate(() => {
+        const key = "h3thievesguild.lastGame.v1";
+        const game = JSON.parse(localStorage.getItem(key)!);
+        const first = game.dataset.players.find((p: { id: string }) => p.id === "red").creatures[1][0];
+        first.icon = null;
+        first.name = "A creature with a very long name indeed";
+        localStorage.setItem(key, JSON.stringify(game));
+    });
+    await page.reload();
+    await page.getByTestId("next-chart").click();
+    const box = page.getByTestId("composition-red").locator("li").first().locator(".no-picture");
+    await expect(box).toHaveText("A creature with a very long name indeed");
+    await expect(box).toHaveAttribute("title", "A creature with a very long name indeed");
+    // One line, cut short with "…": text-overflow works only on a block, not on a flex box.
+    const style = await box.evaluate((b) => {
+        const s = getComputedStyle(b);
+        const inside = b.closest("li")!.getBoundingClientRect().right <= b.closest("section")!.getBoundingClientRect().right + 0.5;
+        return { display: s.display, textOverflow: s.textOverflow, whiteSpace: s.whiteSpace, cut: b.scrollWidth > b.clientWidth, height: b.getBoundingClientRect().height, inside };
+    });
+    expect(style).toEqual({ display: "block", textOverflow: "ellipsis", whiteSpace: "nowrap", cut: true, height: 32, inside: true });
 });
 
 test("the Kingdom army strength strip chooses the Army composition day", async ({ page }) => {
@@ -789,13 +834,24 @@ test("the Kingdom army strength strip chooses the Army composition day", async (
     const strip = page.getByTestId("strength-strip");
     const shownDay = page.getByTestId("day-shown");
     await expect(shownDay).toHaveText("Day 63");
-    // A line per player shown.
-    await expect(strip).toHaveAttribute("data-players", "red,blue,tan,green,orange,purple,teal");
-    // Clicking near the left edge shows the first day.
+    // A line per player shown, and a line on the day shown, as the chart holds them.
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await expect(strip).toHaveAttribute("data-series", "red,blue,tan,green,orange,purple,teal");
+    await expect(strip).toHaveAttribute("data-day-line", "62");
+    // For screen readers, the day as the page shows it.
+    await expect(strip).toHaveAttribute("aria-valuetext", "Day 63");
+    // A right-click does not choose a day.
     const box = (await strip.boundingBox())!;
     const y = box.y + box.height / 2;
+    await page.mouse.click(box.x + 4, y, { button: "right" });
+    await page.keyboard.press("Escape");
+    await expect(shownDay).toHaveText("Day 63");
+    // Clicking near the left edge shows the first day, and the day line moves there.
     await page.mouse.click(box.x + 4, y);
     await expect(shownDay).toHaveText("Day 1");
+    await expect(strip).toHaveAttribute("data-day-line", "0");
+    await expect(strip).toHaveAttribute("aria-valuetext", "Day 1");
     // Dragging to the right moves the day forward, the columns following.
     const dayNumber = async () => Number((await shownDay.textContent())!.replace("Day ", ""));
     await page.mouse.move(box.x + 4, y);
@@ -815,6 +871,12 @@ test("the Kingdom army strength strip chooses the Army composition day", async (
     await page.keyboard.press("ArrowRight");
     await expect(shownDay).toHaveText(`Day ${dragged + 1}`);
     await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    // Home and End go to the first and last saved day, as for any slider.
+    await page.keyboard.press("Home");
+    await expect(shownDay).toHaveText("Day 1");
+    await page.keyboard.press("End");
+    await expect(shownDay).toHaveText("Day 63");
+    await expect(strip).toHaveAttribute("data-day-line", "62");
     // Anywhere else, they still step through the charts.
     await page.locator("body").click({ position: { x: 1, y: 1 } });
     await page.keyboard.press("ArrowRight");
@@ -823,9 +885,17 @@ test("the Kingdom army strength strip chooses the Army composition day", async (
     await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
     // Hiding a player takes their line off the strip as well as their column.
     await page.getByTestId("chip-red").click();
-    await expect(strip).toHaveAttribute("data-players", "blue,tan,green,orange,purple,teal");
+    await expect(strip).toHaveAttribute("data-series", "blue,tan,green,orange,purple,teal");
     await expect(page.getByTestId("composition-red")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // With every player hidden, only the day line is left.
+    for (const id of ["blue", "tan", "green", "orange", "purple", "teal"]) {
+        await page.getByTestId(`chip-${id}`).click();
+    }
+    await expect(strip).toHaveAttribute("data-series", "");
+    await expect(strip).toHaveAttribute("data-day-line", "62");
+    await expect(page.locator(COLUMNS)).toHaveCount(0);
+    expect(errors).toEqual([]);
 });
 
 test("the Resources chart sums the ticked resources", async ({ page }) => {

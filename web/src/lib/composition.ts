@@ -2,7 +2,8 @@
 //
 // It is not a chart. It joins the Army category as a statistic, so the category list, Previous
 // and Next reach it as they reach the charts, and the page draws a view in place of a chart for
-// its ID. Rust sorts and names the creatures; this only picks the day and the players.
+// its ID. Rust sorts and names the creatures; this picks the day and the players, orders by
+// Highest value when asked, and cuts each list to the top creatures.
 
 import { displayName, type PlayerNames } from "./names";
 import type { CompositionOrder, CompositionTop, XAxisMode } from "./options";

@@ -1,23 +1,22 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { playerValues, visiblePlayers } from "../lib/chart";
-    import { nearestSavedDay, stepDay } from "../lib/composition";
+    import { dayText, nearestSavedDay, savedDays, stepDay } from "../lib/composition";
     import { echarts } from "../lib/echarts";
-    import { axisLabel } from "../lib/format";
     import { game } from "../lib/game.svelte";
+    import { DAY_LINE_ID, strengthStripOption } from "../lib/strip";
     import { theme } from "../lib/theme.svelte";
     import type { Dataset } from "../lib/wasm/pkg/h3wasm";
 
     /** Kingdom army strength over the game, a line per shown player, to choose the day by. */
     let { dataset, index, onchange }: { dataset: Dataset; index: number; onchange: (index: number) => void } = $props();
 
-    const STAT = "armyStrength";
-
     let element: HTMLDivElement;
     let chart = $state<ReturnType<typeof echarts.init> | undefined>(undefined);
     let dragging = false;
 
-    const players = $derived(visiblePlayers(dataset, game.hidden));
+    /** What the chart holds after each drawing: the players' series and the day line's day, for the tests to read. */
+    let drawn = $state<{ series: string; dayLine: string }>({ series: "", dayLine: "" });
+    const shownDay = $derived(dataset.days[index]);
 
     onMount(() => {
         chart = echarts.init(element);
@@ -30,50 +29,20 @@
     });
 
     $effect(() => {
-        const colors = theme.current;
-        const series: object[] = players.map((player) => ({
-            id: player.id,
-            type: "line",
-            data: playerValues(dataset, player, STAT),
-            // Days without a save are gaps.
-            connectNulls: false,
-            color: player.color,
-            showSymbol: false,
-            lineStyle: { width: 1.5 },
-            silent: true,
-        }));
-        // The day shown, on a series of its own so it is there whoever is hidden.
-        series.push({
-            id: "day",
-            type: "line",
-            data: [],
-            silent: true,
-            markLine: {
-                silent: true,
-                symbol: "none",
-                animation: false,
-                label: { show: false },
-                lineStyle: { color: colors.text, type: "solid", width: 1.5 },
-                data: [{ xAxis: index }],
-            },
+        if (!chart) {
+            return;
+        }
+        chart.setOption(strengthStripOption(dataset, index, game.hidden, game.options.xAxis, theme.current), {
+            notMerge: true,
         });
-        chart?.setOption(
-            {
-                animation: false,
-                grid: { left: 8, right: 8, top: 8, bottom: 22 },
-                xAxis: {
-                    type: "category",
-                    data: dataset.days.map((d) => axisLabel(d, game.options.xAxis)),
-                    boundaryGap: false,
-                    axisLabel: { color: colors.muted, hideOverlap: true },
-                    axisLine: { lineStyle: { color: colors.gridLine } },
-                    axisTick: { show: false },
-                },
-                yAxis: { type: "value", show: false, min: 0 },
-                series,
-            },
-            { notMerge: true },
-        );
+        const series = (chart.getOption().series ?? []) as { id?: string; markLine?: { data?: { xAxis?: unknown }[] } }[];
+        drawn = {
+            series: series
+                .map((s) => s.id)
+                .filter((id) => id !== DAY_LINE_ID)
+                .join(","),
+            dayLine: String(series.find((s) => s.id === DAY_LINE_ID)?.markLine?.data?.[0]?.xAxis ?? ""),
+        };
     });
 
     /** The saved day nearest to where the pointer is along the strip. */
@@ -94,6 +63,10 @@
     }
 
     function down(event: PointerEvent) {
+        // The main button only: a right-click opens the menu and leaves the day.
+        if (event.button !== 0) {
+            return;
+        }
         dragging = true;
         element.setPointerCapture(event.pointerId);
         pick(event);
@@ -112,19 +85,26 @@
         }
     }
 
-    /** The arrow keys step through the saved days here, and not through the charts. */
+    /**
+     * As a slider: the arrow keys step through the saved days here, and not through the charts;
+     * Home and End go to the first and last saved day.
+     */
     function key(event: KeyboardEvent) {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
             return;
         }
-        const by = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : undefined;
-        if (by === undefined) {
+        let to: number | undefined;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            to = stepDay(dataset, index, event.key === "ArrowLeft" ? -1 : 1);
+        } else if (event.key === "Home" || event.key === "End") {
+            const saved = savedDays(dataset);
+            to = event.key === "Home" ? saved[0] : saved.at(-1);
+        } else {
             return;
         }
         event.preventDefault();
         event.stopPropagation();
-        const to = stepDay(dataset, index, by);
-        if (to !== undefined) {
+        if (to !== undefined && to !== index) {
             onchange(to);
         }
     }
@@ -135,13 +115,15 @@
     class="strip"
     bind:this={element}
     data-testid="strength-strip"
-    data-players={players.map((p) => p.id).join(",")}
+    data-series={drawn.series}
+    data-day-line={drawn.dayLine}
     role="slider"
     tabindex="0"
     aria-label="Kingdom army strength: choose the day"
     aria-valuemin={dataset.days[0]?.day}
     aria-valuemax={dataset.days.at(-1)?.day}
-    aria-valuenow={dataset.days[index]?.day}
+    aria-valuenow={shownDay?.day}
+    aria-valuetext={shownDay ? dayText(shownDay, game.options.xAxis) : undefined}
     onpointerdown={down}
     onpointermove={move}
     onpointerup={up}
