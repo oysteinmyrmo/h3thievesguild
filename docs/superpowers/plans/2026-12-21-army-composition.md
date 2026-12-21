@@ -406,3 +406,33 @@ strength: `data-testid="composition-strength-<playerId>"`.
 - [ ] **Step 4: Run the whole suite; all green.**
 - [ ] **Step 5: Commit** — "Choose the Army composition day on a Kingdom army strength strip, with Show and Order by".
 - [ ] **Step 6: Stop for the visual review** again, as in Task 4 Step 7.
+
+### Task 8: Narrow columns (after the second review)
+
+The user asked for rows of only the picture and the count, with the creature's name on hover,
+so all players fit across the screen. Spec: "Each row" and "Narrow columns" in "What the user
+sees".
+
+**Files:** Modify `web/src/components/ArmyComposition.svelte`, `web/tests/e2e/saves.spec.ts`.
+
+**Constraints:**
+- A row: the 32 × 32 picture with `alt` and `title` both the creature's name, then the count
+  right-aligned. No name text in the row. A creature without a picture shows its name in a box
+  the picture's height instead.
+- Columns: `minmax(min(100px, 100%), 1fr)`; eight players fit in one row at 1024 px wide when the
+  window has no side panel in the way (check how wide the area is; if eight cannot fit at
+  1024 px, say what the width allows rather than squeezing the pictures).
+- Heading on two lines: dot and name (ellipsis when too long, full name in `title`), then the
+  strength (or the note, e.g. "Vanquished").
+- No other change to the look.
+
+- [ ] **Step 1: Failing browser test:** with the `creatures` saves and All, Red's first row's
+  picture has `alt` and `title` "Archangel" and the row has no visible text "Archangel"; the
+  count "7" is in the row; at 1400 px all eight columns' tops are equal (one row of columns);
+  at 1024 px the page still has no sideways scroll. Update existing assertions that read the
+  creature name from the row text.
+- [ ] **Step 2: Run and see it fail.**
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run the whole suite; all green.**
+- [ ] **Step 5: Commit** — "Show Army composition rows as picture and count, with the name on hover, so all players fit across".
+- [ ] **Step 6: Stop for the visual review.**

@@ -22,19 +22,24 @@ Army composition                    Show: [Top 7 ▾]   Order by: [Best creature
 └──────────────────────────────────────────────────│─────────┘
 ‹ Previous day                 Day 51                  Next day ›
 
-● Red  412,300          ● Blue  298,750         ● Orange  150,200   ● Green
-[img] Archangel     7   [img] Gold Dragon    4  [img] Titan     3   Vanquished
-[img] Champion     13   [img] Dendroid S.   21  [img] Naga Q.  12
-…                       …                       …
-and 9 more              and 4 more
+● Red       ● Blue      ● Orange    ● Green     ● Tan       ● Teal      ● Purple    ● Pink
+412,300     298,750     150,200     Vanquished  88,400      61,000      45,900      12,300
+[img]    7  [img]    4  [img]    3              [img]   10  …
+[img]   13  [img]   21  [img]   12
+…           …           …
+and 9 more  and 4 more
 ```
 
 - **One column per player**, in the same order as the chart legend. Players hidden with the
   player chips at the top of the page are left out. The heading is a dot in the player's colour,
   the name in the normal text colour (readable in both themes), and the player's Kingdom army
   strength on that day, as the Kingdom army strength chart gives it.
-- **Each row** is one creature type the player has that day: its picture, name and count, the
-  counts of all the player's heroes and town garrisons added up.
+- **Each row** is one creature type the player has that day: its picture and count, the counts
+  of all the player's heroes and town garrisons added up. The creature's name shows when the
+  pointer rests on the picture, and is the picture's text for screen readers. A creature with no
+  picture shows its name in place of the picture.
+- **Narrow columns:** about 100 px each, so eight players fit side by side on a laptop screen;
+  the heading is two lines, the dot and name, then the Kingdom army strength.
 - **Order by**, a dropdown:
   - **"Best creature"** (the default): by the creature's AI value per creature, highest first;
     then by count, highest first.
@@ -132,3 +137,7 @@ default 7), an Order by dropdown ("Best creature", the default, or "Highest tota
 to drag through the days, and Kingdom army strength alongside. The player chips at the top of the
 page already choose the players, so this view has no player checkboxes of its own. The sections
 above describe the revised view.
+
+After the second build the user asked for narrower columns: rows show only the picture and the
+count, with the creature's name on hover, so all players fit across the screen. Hover only; a
+tap to show the name on touch screens is left for the phone layout.
