@@ -141,6 +141,9 @@
                     {/each}
                 </article>
             {/each}
+            {#if inputs.difficulty === "impossible"}
+                <p class="note">Everyone starts with nothing at Impossible, so nothing is shared.</p>
+            {/if}
         {/if}
     </section>
 </div>

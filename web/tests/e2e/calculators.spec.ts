@@ -70,6 +70,24 @@ test("handicaps give exact shares, with only Tan's transfer", async ({ page }) =
     await expect(page.locator("[data-testid^=transfer-]")).toHaveCount(1);
 });
 
+test("Impossible shares nothing, and says so", async ({ page }) => {
+    const note = page.getByText("Everyone starts with nothing at Impossible, so nothing is shared.");
+    await openHandicap(page);
+    await setHandicaps(page, [0, 2, 5]);
+    await expect(page.locator("[data-testid^=transfer-]")).not.toHaveCount(0);
+    await expect(note).toHaveCount(0);
+    await page.getByTestId("difficulty").selectOption("impossible");
+    await expect(note).toBeVisible();
+    await expect(page.locator("[data-testid^=transfer-]")).toHaveCount(0);
+    for (const i of [0, 1, 2]) {
+        const result = page.getByTestId(`result-${i}`);
+        await expect(result).toContainText("0 gold");
+        await expect(result).not.toContainText("-");
+    }
+    await page.getByTestId("difficulty").selectOption("expert");
+    await expect(note).toHaveCount(0);
+});
+
 test("an in-game handicap cuts the player's start", async ({ page }) => {
     await openHandicap(page);
     const red = page.getByLabel("Red in-game handicap");

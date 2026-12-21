@@ -68,8 +68,13 @@ fn stays_within_one_unit_of_the_cpp_tool() {
         for (player, &handicap) in result.players.iter().zip(&case.handicaps) {
             assert_eq!(player.marketplace, handicap > 0, "marketplace in {}", case.id);
         }
-        // Impossible differs by more: every start counts as 0 there.
+        // Every start is below 0 at Impossible and counts as 0, so nothing is shared. The C++
+        // shares the negative starts.
         if case.difficulty == Difficulty::Impossible {
+            for player in &result.players {
+                assert_eq!(player.resources, NOTHING, "players of {}", case.id);
+            }
+            assert!(result.transfers.is_empty(), "transfers of {}", case.id);
             continue;
         }
         // Transfers are not compared: the C++'s float error can add 1-unit ones.
@@ -145,19 +150,24 @@ fn severe_rounds_each_resource_down() {
     assert!(result.transfers.is_empty());
 }
 
+const NOTHING: Amounts = Amounts {
+    gold: 0,
+    normal: 0,
+    magic: 0,
+};
+
 #[test]
-fn impossible_starts_below_zero() {
-    let result = run(Difficulty::Impossible, &[0, 0, 0], &none(3));
+fn impossible_shares_nothing() {
+    let result = run(
+        Difficulty::Impossible,
+        &[0, 2, 5],
+        &[InGameHandicap::None, InGameHandicap::Mild, InGameHandicap::Severe],
+    );
+    assert_eq!(result.players.len(), 3);
     for player in &result.players {
-        assert_eq!(
-            player.resources,
-            Amounts {
-                gold: -3000,
-                normal: -5,
-                magic: 0
-            }
-        );
+        assert_eq!(player.resources, NOTHING);
     }
+    assert!(result.transfers.is_empty());
 }
 
 #[test]
@@ -200,7 +210,7 @@ fn setups() -> Vec<(Difficulty, Vec<u8>, Vec<InGameHandicap>)> {
 }
 
 /// What a player starts with before handicaps: start gold × factor - 3000, ⌊normal × factor⌋ × 2
-/// - 5, ⌊magic × factor⌋ × 4, with factor 1, 0.85 or 0.7.
+/// - 5, ⌊magic × factor⌋ × 4, with factor 1, 0.85 or 0.7, and 0 for any below 0.
 fn start(difficulty: Difficulty, in_game: InGameHandicap) -> Amounts {
     let (gold, normal, magic) = match difficulty {
         Difficulty::Easy => (30000, 30, 15),
@@ -215,9 +225,9 @@ fn start(difficulty: Difficulty, in_game: InGameHandicap) -> Amounts {
         InGameHandicap::Severe => 70,
     };
     Amounts {
-        gold: gold * percent / 100 - 3000,
-        normal: normal * percent / 100 * 2 - 5,
-        magic: magic * percent / 100 * 4,
+        gold: (gold * percent / 100 - 3000).max(0),
+        normal: (normal * percent / 100 * 2 - 5).max(0),
+        magic: (magic * percent / 100 * 4).max(0),
     }
 }
 

@@ -11,6 +11,10 @@
 //! order backwards, as the C++ does. So the results always add up to the starts, and float error
 //! no longer gives 1-unit transfers or loses units. From Easy to Expert each amount is within 1
 //! of the C++'s.
+//!
+//! A start below 0 counts as 0, as nobody can share what they do not have. Only Impossible has
+//! such starts (no gold, less the hero and marketplace), so there every player has 0 of everything
+//! and there are no transfers, where the C++ shares the negative starts.
 
 use std::fmt;
 
@@ -229,7 +233,7 @@ fn sum(values: &[i64]) -> Result<i64, HandicapError> {
     values.iter().try_fold(0, |total, &value| add(total, value))
 }
 
-/// What a player starts with before handicaps: gold, normal and magic resource.
+/// What a player starts with before handicaps: gold, normal and magic resource, each at least 0.
 fn starts(difficulty: Difficulty, in_game: InGameHandicap) -> Result<[i64; 3], HandicapError> {
     let (gold, normal, magic) = match difficulty {
         Difficulty::Easy => (30000, 30, 15),
@@ -243,10 +247,10 @@ fn starts(difficulty: Difficulty, in_game: InGameHandicap) -> Result<[i64; 3], H
     let cut = |amount: i64| div_floor(mul(amount, in_game.percent())?, 100);
     Ok([
         // 2500 gold for a hero and 500 for the marketplace.
-        sub(cut(gold)?, 3000)?,
+        sub(cut(gold)?, 3000)?.max(0),
         // 5 wood for the marketplace.
-        sub(mul(cut(normal)?, 2)?, 5)?,
-        mul(cut(magic)?, 4)?,
+        sub(mul(cut(normal)?, 2)?, 5)?.max(0),
+        mul(cut(magic)?, 4)?.max(0),
     ])
 }
 

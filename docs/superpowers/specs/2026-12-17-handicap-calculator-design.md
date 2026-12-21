@@ -81,7 +81,7 @@ Inputs are remembered between visits, as for every calculator.
    - **Randomise turn order leaves the in-game handicap behind** (found on 2026-12-21): a
      player can end up with someone else's in-game handicap.
 
-   **The fixes, as decided:**
+   **The fixes, as decided** (done on 2026-12-21):
 
    - **Exact sums** (fixes the first two). Handicaps are tenths and starts are whole numbers,
      so every share is an exact fraction: the calculation uses whole numbers, not floats. Each
