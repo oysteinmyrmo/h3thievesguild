@@ -1,7 +1,7 @@
 // Test saves from the repository's test_data folder, and the WebAssembly module set up for
 // Node.js.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { initSync } from "../../src/lib/wasm/pkg/h3wasm";
@@ -47,3 +47,9 @@ export const ARTIFACTS = ["[hotseat] 111.GM8", "[hotseat] 112.GM8", "[hotseat] 1
 );
 
 export const RESOURCES = ["[hotseat] 111.GM8", "[hotseat] 112.GM8", "[hotseat] 113.GM5"].map((f) => save("resources", f));
+
+/** Every save of the seven-player long game. */
+export const LONG_GAME = readdirSync(join(testData, "long_game"))
+    .filter((f) => f.includes(".GM"))
+    .sort()
+    .map((f) => save("long_game", f));

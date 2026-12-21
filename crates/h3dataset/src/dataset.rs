@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use h3save::player::{MAX_PLAYERS, players};
-use h3save::{Color, Date, SaveFile};
+use h3save::{Color, Creature, Date, SaveFile};
 use serde::Serialize;
 
 use crate::error::{DatasetError, DayFiles, GameFiles, UnreadableFile};
@@ -130,6 +130,44 @@ pub struct PlayerSeries {
     /// is none. A picture is named by its path in the site's `assets` folder, without the
     /// extension: "creatures/BlackDragon" is `assets/creatures/BlackDragon.png`.
     pub icons: BTreeMap<String, Vec<Option<String>>>,
+    /// Every creature type the player has, over all heroes and town garrisons, one entry per
+    /// day. Sorted by AI value per creature, highest first, then by count, highest first.
+    /// `null` on days without a save, before the player is in the game, and from the day the
+    /// player is eliminated; an empty list for a player in the game with no creatures.
+    pub creatures: Vec<Option<Vec<CreatureCount>>>,
+}
+
+/// One creature type a player has on a day.
+#[cfg_attr(
+    feature = "typescript",
+    derive(tsify::Tsify),
+    tsify(missing_as_null, hashmap_as_object)
+)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatureCount {
+    /// The name shown in game, such as "Black Dragon".
+    pub name: String,
+    /// The picture, named as in [`PlayerSeries::icons`], such as "creatures/BlackDragon".
+    pub icon: Option<String>,
+    /// How many the player has, all stacks added up.
+    pub count: u32,
+    /// The creature's AI value per creature, by which the list is sorted; 0 if unknown.
+    pub value: u32,
+}
+
+impl CreatureCount {
+    fn new(creature: Creature, count: u32) -> CreatureCount {
+        CreatureCount {
+            // Every creature in a save should be known; an unknown one still shows, by its ID.
+            name: creature
+                .display_name()
+                .unwrap_or_else(|| format!("Creature {}", creature.0)),
+            icon: creature.name().map(|name| format!("creatures/{name}")),
+            count,
+            value: creature.ai_value().unwrap_or(0),
+        }
+    }
 }
 
 /// A hero's statistics over the game.
@@ -168,6 +206,8 @@ struct PlayerDay {
     values: Vec<f64>,
     /// One label per entry of [`PLAYER_STATS`], `None` for those without.
     labels: Vec<Option<Label>>,
+    /// Every creature type the player has, sorted as in [`PlayerSeries::creatures`].
+    creatures: Vec<CreatureCount>,
 }
 
 /// A hero owned by a player in one save.
@@ -197,6 +237,11 @@ impl Summary {
                 labels: PLAYER_STATS
                     .iter()
                     .map(|stat| stat.label.and_then(|label| label(&player, save)))
+                    .collect(),
+                creatures: player
+                    .creature_counts()
+                    .into_iter()
+                    .map(|(creature, count)| CreatureCount::new(creature, count))
                     .collect(),
             })
         });
@@ -562,6 +607,16 @@ fn player_series(saves: &[Summary], slots: &[Option<usize>], color: Color) -> Op
     };
     let labels = by_day(|l| Some(l.text.clone()));
     let icons = by_day(|l| l.icon.clone());
+    // No list from the day the player is eliminated.
+    let creatures_per_save: Vec<Option<Vec<CreatureCount>>> = rows
+        .iter()
+        .enumerate()
+        .map(|(save, r)| match eliminated {
+            Some(out) if save >= out => None,
+            _ => r.map(|day| day.creatures.clone()),
+        })
+        .collect();
+    let creatures = spread(&creatures_per_save, slots);
     let rgb = color.rgb();
     Some(PlayerSeries {
         id: color_id(color),
@@ -571,6 +626,7 @@ fn player_series(saves: &[Summary], slots: &[Option<usize>], color: Color) -> Op
         values,
         labels,
         icons,
+        creatures,
     })
 }
 

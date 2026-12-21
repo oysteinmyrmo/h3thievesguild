@@ -57,6 +57,9 @@ describe("the generated TypeScript types", () => {
         expect(declarations).toMatch(/values: Record<string, \(number \| null\)\[\]>;/);
         expect(declarations).toMatch(/labels: Record<string, \(string \| null\)\[\]>;/);
         expect(declarations).toMatch(/icons: Record<string, \(string \| null\)\[\]>;/);
+        expect(declarations).toMatch(/creatures: \(CreatureCount\[\] \| null\)\[\];/);
+        expect(declarations).toMatch(/icon: string \| null;/);
+        expect(declarations).toMatch(/value: number;/);
         expect(declarations).toContain("finish(): Dataset;");
     });
 });

@@ -3,7 +3,9 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use h3dataset::{Builder, Dataset, DatasetError, DayFiles, DayRange, GameFiles, MAX_DAYS, PlayerSeries, build};
+use h3dataset::{
+    Builder, CreatureCount, Dataset, DatasetError, DayFiles, DayRange, GameFiles, MAX_DAYS, PlayerSeries, build,
+};
 use h3save::Date;
 use serde_json::{Value, json};
 
@@ -764,7 +766,16 @@ fn json_has_the_shape_the_frontend_expects() {
     );
     assert_eq!(
         keys(&json["players"][0]),
-        set(&["id", "name", "color", "eliminatedDay", "values", "labels", "icons"])
+        set(&[
+            "id",
+            "name",
+            "color",
+            "eliminatedDay",
+            "values",
+            "labels",
+            "icons",
+            "creatures"
+        ])
     );
     assert_eq!(keys(&json["heroes"][0]), set(&["id", "name", "owner", "values"]));
     assert_eq!(json["map"]["size"], "S");
@@ -787,6 +798,10 @@ fn json_has_the_shape_the_frontend_expects() {
     assert_eq!(blue["values"]["bestCreature"], json!([356.0, 0.0]));
     assert_eq!(blue["labels"]["bestCreature"], json!(["Air Elemental", null]));
     assert_eq!(blue["icons"]["bestCreature"], json!(["creatures/AirElemental", null]));
+    // A list of creatures on the day Blue is in the game, null the day Blue is out.
+    assert_eq!(keys(&blue["creatures"][0][0]), set(&["name", "icon", "count", "value"]));
+    assert_eq!(blue["creatures"][0][0]["name"], "Air Elemental");
+    assert_eq!(blue["creatures"][1], Value::Null);
     let red = json["players"]
         .as_array()
         .unwrap()
@@ -1358,4 +1373,140 @@ fn every_counted_artifact_has_a_picture_in_the_site() {
         pictures, expected,
         "one picture per counted artifact and the scroll, none extra"
     );
+}
+
+#[test]
+fn creatures_are_listed_with_names_and_pictures() {
+    let dataset = dataset_from("creatures", &["[hotseat] 111.GM8", "[hotseat] 112.GM8"]).unwrap();
+    let red = player(&dataset, "red");
+    let day1 = red.creatures[0].as_ref().unwrap();
+    assert_eq!(day1.len(), 14);
+    assert_eq!(
+        day1[0],
+        CreatureCount {
+            name: "Archangel".to_string(),
+            icon: Some("creatures/ArchAngel".to_string()),
+            count: 7,
+            value: 8776,
+        }
+    );
+}
+
+#[test]
+fn creatures_follow_the_days() {
+    let dataset = long_game();
+    for p in &dataset.players {
+        assert_eq!(p.creatures.len(), dataset.days.len(), "{}", p.id);
+        for (day, creatures) in dataset.days.iter().zip(&p.creatures) {
+            if day.file.is_none() {
+                assert!(creatures.is_none(), "{} on day {}", p.id, day.day);
+            }
+        }
+        if let Some(out) = p.eliminated_day {
+            let mut saved_before = None;
+            for (day, creatures) in dataset.days.iter().zip(&p.creatures) {
+                if day.day >= out {
+                    assert!(creatures.is_none(), "{} on day {} after going out", p.id, day.day);
+                } else if day.file.is_some() {
+                    saved_before = Some(creatures);
+                }
+            }
+            assert!(
+                saved_before.unwrap().is_some(),
+                "{} on the saved day before going out",
+                p.id
+            );
+        }
+    }
+    assert!(
+        dataset.players.iter().any(|p| p.eliminated_day.is_some()),
+        "a player goes out"
+    );
+}
+
+#[test]
+fn a_player_without_creatures_has_an_empty_list() {
+    let mut save = h3save::SaveFile::read(test_data("creatures").join("[hotseat] 111.GM8")).unwrap();
+    for hero in save.heroes.iter_mut().filter(|h| h.player == 0) {
+        hero.creatures = [h3save::Creature::EMPTY; h3save::creatures::MAX_STACKS];
+        hero.creature_count = [0; h3save::creatures::MAX_STACKS];
+    }
+    for town in save.towns.iter_mut().filter(|t| t.owner == 0) {
+        town.creatures = [h3save::Creature::EMPTY; h3save::creatures::MAX_STACKS];
+        town.creature_count = [0; h3save::creatures::MAX_STACKS];
+    }
+    let mut builder = Builder::new();
+    builder.add_save("cleared", &save);
+    let dataset = builder.finish().unwrap();
+    assert_eq!(player(&dataset, "red").creatures, vec![Some(vec![])]);
+}
+
+#[test]
+fn creatures_are_null_on_days_without_a_save() {
+    // Every other save of the long game: a day without a save between each two.
+    let mut names: Vec<String> = std::fs::read_dir(test_data("long_game"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|n| n.contains(".GM"))
+        .collect();
+    names.sort();
+    let names: Vec<&str> = names.iter().step_by(2).map(String::as_str).collect();
+    let dataset = dataset_from("long_game", &names).unwrap();
+    assert!(dataset.days.iter().any(|d| d.file.is_none()), "some days have no save");
+    for p in &dataset.players {
+        for (day, creatures) in dataset.days.iter().zip(&p.creatures) {
+            let out = p.eliminated_day.is_some_and(|out| day.day >= out);
+            assert_eq!(
+                creatures.is_some(),
+                day.file.is_some() && !out,
+                "{} on day {}",
+                p.id,
+                day.day
+            );
+        }
+    }
+}
+
+#[test]
+fn creatures_are_null_before_the_player_is_in_the_game() {
+    // No save in test_data has a player who joins after the first day, so Red is taken out of
+    // the first save: its heroes and towns have no owner there.
+    let mut first = h3save::SaveFile::read(test_data("creatures").join("[hotseat] 111.GM8")).unwrap();
+    for hero in first.heroes.iter_mut().filter(|h| h.player == 0) {
+        hero.player = 0xFF;
+    }
+    for town in first.towns.iter_mut().filter(|t| t.owner == 0) {
+        town.owner = 0xFF;
+    }
+    let second = h3save::SaveFile::read(test_data("creatures").join("[hotseat] 112.GM8")).unwrap();
+    let mut builder = Builder::new();
+    builder.add_save("first", &first);
+    builder.add_save("second", &second);
+    let dataset = builder.finish().unwrap();
+    let red = player(&dataset, "red");
+    assert_eq!(red.eliminated_day, None);
+    assert_eq!(red.creatures.len(), 2);
+    assert_eq!(red.creatures[0], None);
+    assert_eq!(red.creatures[1].as_ref().map(Vec::len), Some(14));
+}
+
+#[test]
+fn each_creature_has_its_value_per_creature() {
+    let dataset = dataset_from("creatures", &["[hotseat] 111.GM8", "[hotseat] 112.GM8"]).unwrap();
+    let mut checked = 0;
+    for p in &dataset.players {
+        for list in p.creatures.iter().flatten() {
+            for entry in list {
+                let creature = h3save::Creature::ALL
+                    .iter()
+                    .find(|c| c.display_name().as_deref() == Some(entry.name.as_str()))
+                    .unwrap_or_else(|| panic!("no creature named {}", entry.name));
+                assert_eq!(Some(entry.value), creature.ai_value(), "{}", entry.name);
+                checked += 1;
+            }
+            let values: Vec<u32> = list.iter().map(|c| c.value).collect();
+            assert!(values.windows(2).all(|w| w[0] >= w[1]), "{}: {values:?}", p.id);
+        }
+    }
+    assert!(checked > 200, "{checked} creatures checked");
 }

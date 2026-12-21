@@ -239,6 +239,9 @@ const ELIMINATION_LABEL_HEIGHT = 16;
 const NEARBY_SHARE = 0.08;
 
 /** One dashed line per eliminated player, in the player's colour, labelled with the name. */
+/** The line on the day a player is out of the game: dashed, in the player's colour. */
+export const ELIMINATION_LINE_STYLE = { type: "dashed", width: 1.5 } as const;
+
 function eliminationSeries(dataset: Dataset, players: PlayerSeries[], settings: ChartSettings) {
     const lines: { label: string; index: number; player: PlayerSeries }[] = [];
     for (const player of players) {
@@ -263,7 +266,7 @@ function eliminationSeries(dataset: Dataset, players: PlayerSeries[], settings: 
         markLine: {
             silent: true,
             symbol: ["none", "none"],
-            lineStyle: { type: "dashed", width: 1.5 },
+            lineStyle: { ...ELIMINATION_LINE_STYLE },
             label: {
                 show: !settings.compact,
                 position: "end",

@@ -19,6 +19,26 @@ export const CHART_TYPES: readonly { value: ChartType; label: string }[] = [
     { value: "share", label: "Stacked area (% of total)" },
 ];
 
+/** How many creature types Army composition shows per player. */
+export type CompositionTop = 3 | 7 | 10 | 15 | 20 | "all";
+
+export const COMPOSITION_TOPS: readonly { value: CompositionTop; label: string }[] = [
+    { value: 3, label: "Top 3" },
+    { value: 7, label: "Top 7" },
+    { value: 10, label: "Top 10" },
+    { value: 15, label: "Top 15" },
+    { value: 20, label: "Top 20" },
+    { value: "all", label: "All" },
+];
+
+/** How Army composition orders each player's creatures: by value per creature, or by count × value. */
+export type CompositionOrder = "best" | "total";
+
+export const COMPOSITION_ORDERS: readonly { value: CompositionOrder; label: string }[] = [
+    { value: "best", label: "Best creature" },
+    { value: "total", label: "Highest value" },
+];
+
 export interface ChartOptions {
     xAxis: XAxisMode;
     chartType: ChartType;
@@ -26,6 +46,8 @@ export interface ChartOptions {
     resources: ResourceId[];
     /** The artifact classes the artifact charts show, in class order. */
     artifactClasses: ArtifactClass[];
+    compositionTop: CompositionTop;
+    compositionOrder: CompositionOrder;
 }
 
 export const DEFAULT_OPTIONS: ChartOptions = {
@@ -33,6 +55,8 @@ export const DEFAULT_OPTIONS: ChartOptions = {
     chartType: "lines",
     resources: [...RESOURCE_IDS],
     artifactClasses: [...DEFAULT_ARTIFACT_CLASSES],
+    compositionTop: 7,
+    compositionOrder: "best",
 };
 
 /** Options from untrusted storage: each one that is not valid falls back to its default. */
@@ -40,11 +64,16 @@ export function cleanOptions(value: unknown): ChartOptions {
     const options = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
     const xAxis = X_AXIS_MODES.find((m) => m.value === options.xAxis)?.value ?? DEFAULT_OPTIONS.xAxis;
     const chartType = CHART_TYPES.find((t) => t.value === options.chartType)?.value ?? DEFAULT_OPTIONS.chartType;
+    const compositionTop = COMPOSITION_TOPS.find((t) => t.value === options.compositionTop)?.value ?? DEFAULT_OPTIONS.compositionTop;
+    const compositionOrder =
+        COMPOSITION_ORDERS.find((o) => o.value === options.compositionOrder)?.value ?? DEFAULT_OPTIONS.compositionOrder;
     return {
         xAxis,
         chartType,
         resources: cleanResources(options.resources),
         artifactClasses: cleanArtifactClasses(options.artifactClasses),
+        compositionTop,
+        compositionOrder,
     };
 }
 

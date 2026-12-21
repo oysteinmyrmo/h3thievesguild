@@ -1,5 +1,8 @@
 //! Players and their resources.
 
+use std::cmp::Reverse;
+use std::collections::BTreeMap;
+
 use crate::creatures::Creature;
 use crate::hero::Hero;
 use crate::reader::{ReadResult, Reader, record_pos};
@@ -308,6 +311,27 @@ impl Player {
         let heroes = self.heroes.iter().map(Hero::army_strength);
         let towns = self.towns.iter().map(Town::army_strength);
         heroes.chain(towns).fold(0, u64::saturating_add)
+    }
+
+    /// Every creature in the armies of all heroes and town garrisons, with the count added up
+    /// over all stacks. Sorted by AI value, highest first, then by count, highest first, then
+    /// by creature ID so the order never changes. Empty slots and zero counts are left out.
+    #[must_use]
+    pub fn creature_counts(&self) -> Vec<(Creature, u32)> {
+        let heroes = self.heroes.iter().map(|h| (&h.creatures, &h.creature_count));
+        let towns = self.towns.iter().map(|t| (&t.creatures, &t.creature_count));
+        let mut totals: BTreeMap<Creature, u32> = BTreeMap::new();
+        for (creatures, counts) in heroes.chain(towns) {
+            for (&creature, &count) in creatures.iter().zip(counts) {
+                if creature != Creature::EMPTY && count > 0 {
+                    let total = totals.entry(creature).or_insert(0);
+                    *total = total.saturating_add(count);
+                }
+            }
+        }
+        let mut list: Vec<(Creature, u32)> = totals.into_iter().collect();
+        list.sort_by_key(|&(creature, count)| (Reverse(creature.ai_value().unwrap_or(0)), Reverse(count), creature));
+        list
     }
 
     /// The creature with the highest AI value in the armies of all heroes and town garrisons,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import type { Download } from "@playwright/test";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -96,7 +96,7 @@ test("the dropdowns choose the category and the chart, and Back returns to the o
     ]);
     await category.selectOption("Army");
     await expect(chart.locator("option")).toHaveText([
-        "Kingdom army strength", "Best creature", "Strongest hero army strength", "Main hero army strength",
+        "Kingdom army strength", "Best creature", "Strongest hero army strength", "Main hero army strength", "Army composition",
     ]);
     await expect(page.getByTestId("table-armyStrength")).toHaveCount(1);
     await page.goBack();
@@ -280,11 +280,16 @@ test("the arrows step to the previous and next chart, across categories and wrap
     await expect(page.getByTestId("table-strongestHeroArmyValue")).toHaveCount(1);
     await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("table-mainHeroArmyValue")).toHaveCount(1);
-    // From the last Army chart into the next category, and back.
+    // On to Army composition, which is no chart, then into the next category, and back.
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("table-heroes")).toHaveCount(1);
     await expect(page).toHaveURL(/#\/saves\/heroes$/);
     await expect(page.getByTestId("category-select")).toHaveValue("Kingdom");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    await expect(page.getByTestId("category-select")).toHaveValue("Army");
     await page.keyboard.press("ArrowLeft");
     await expect(page.getByTestId("table-mainHeroArmyValue")).toHaveCount(1);
     await expect(page.getByTestId("category-select")).toHaveValue("Army");
@@ -511,6 +516,7 @@ test("the Army category shows each player's best creature, named", async ({ page
         "Best creature",
         "Strongest hero army strength",
         "Main hero army strength",
+        "Army composition",
     ]);
     await showChart(page, "bestCreature");
     await expect(page.getByRole("heading", { name: "Best creature", level: 2 })).toBeVisible();
@@ -618,6 +624,320 @@ test("every row of a tooltip with pictures is a picture's height, also a row wit
     expect(tops).toHaveLength(8);
     const gaps = tops.slice(1).map((top, i) => Math.round(top - tops[i]!));
     expect(gaps).toEqual(Array(7).fill(32 + 2));
+});
+
+/** The Army composition columns, one per player shown. */
+const COLUMNS = 'section[data-testid^="composition-"]';
+
+const CREATURES = [save("creatures", "[hotseat] 111.GM8"), save("creatures", "[hotseat] 112.GM8")];
+
+/** Every save of the seven-player long game. */
+function longGame() {
+    return readdirSync(join(testData, "long_game"))
+        .filter((f) => f.includes(".GM"))
+        .sort()
+        .map((f) => save("long_game", f));
+}
+
+test("Army composition shows each player's creatures for a day", async ({ page }) => {
+    // test_data/creatures: each player has a town's creatures, count equal to level.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, CREATURES);
+    await showChart(page, "mainHeroArmyValue");
+    await page.getByTestId("next-chart").click();
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    await expect(page).toHaveURL(/#\/saves\/armyComposition$/);
+    // A column per player, each creature a row with its picture, name and count: the top 7 at
+    // first, and a line for the rest.
+    await expect(page.locator(COLUMNS)).toHaveCount(8);
+    const red = page.getByTestId("composition-red");
+    await expect(red.locator("li")).toHaveCount(7);
+    await expect(page.getByTestId("composition-more-red")).toHaveText("and 7 more");
+    const first = red.locator("li").first();
+    await expect(first.locator("img")).toHaveAttribute("alt", "Archangel");
+    await expect(first).toContainText("7");
+    await expect(first.locator("img")).toHaveAttribute("src", "assets/creatures/ArchAngel.png");
+    await expect.poll(() => first.locator("img").evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(32);
+    // The day steps over the saved days, starting on the last.
+    const shownDay = page.getByTestId("day-shown");
+    const previous = page.getByTestId("previous-day");
+    const next = page.getByTestId("next-day");
+    await expect(shownDay).toHaveText("Day 2");
+    await expect(next).toBeDisabled();
+    await previous.click();
+    await expect(shownDay).toHaveText("Day 1");
+    await expect(previous).toBeDisabled();
+    await next.click();
+    await expect(shownDay).toHaveText("Day 2");
+    await expect(next).toBeDisabled();
+    // No chart to save or to change, but all the charts can still be saved.
+    await expect(page.getByTestId("download-chart")).toHaveCount(0);
+    await expect(page.getByTestId("chart-type")).toHaveCount(0);
+    await expect(page.getByTestId("x-axis")).toHaveCount(0);
+    await expect(page.getByTestId("download-all")).toBeVisible();
+    // A hidden player has no column.
+    await page.getByTestId("chip-red").click();
+    await expect(page.locator(COLUMNS)).toHaveCount(7);
+    await expect(red).toHaveCount(0);
+    await page.getByTestId("chip-red").click();
+    await expect(page.locator(COLUMNS).first()).toHaveAttribute("data-testid", "composition-red");
+    // Eight columns fit within the page: it does not scroll sideways.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // In a space narrower than a column's usual width, the columns shrink to fit it.
+    const fits = await page.evaluate(() => {
+        const grid = document.querySelector<HTMLElement>('[data-testid="composition-red"]')!.parentElement!;
+        grid.style.width = "150px";
+        const right = grid.getBoundingClientRect().right;
+        return [...grid.children].every((column) => column.getBoundingClientRect().right <= right + 0.5);
+    });
+    expect(fits).toBe(true);
+});
+
+test("Army composition shows the top creatures, in the order chosen, and remembers the choice", async ({ page }) => {
+    await choose(page, CREATURES);
+    // Each heading shows the player's Kingdom army strength that day, as its chart does.
+    await showChart(page, "armyStrength");
+    const strength = await page.getByTestId("table-armyStrength").locator("tbody tr").nth(1).locator("td").nth(0).textContent();
+    await page.getByTestId("chart-select").selectOption("armyComposition");
+    await expect(page.getByTestId("composition-strength-red")).toHaveText(strength!);
+    // The name is in the page's text colour, the dot in the player's.
+    const red = page.getByTestId("composition-red");
+    const colours = await red.locator("h3").evaluate((heading) => {
+        const probe = document.createElement("span");
+        probe.style.color = getComputedStyle(document.documentElement).getPropertyValue("--text");
+        document.body.append(probe);
+        const text = getComputedStyle(probe).color;
+        probe.remove();
+        return {
+            text,
+            name: getComputedStyle(heading.querySelector(".name")!).color,
+            dot: getComputedStyle(heading.querySelector(".dot")!).backgroundColor,
+        };
+    });
+    expect(colours.name).toBe(colours.text);
+    expect(colours.dot).toBe("rgb(248, 0, 0)");
+    const show = page.getByTestId("composition-top");
+    const order = page.getByTestId("composition-order");
+    await expect(show.locator("option")).toHaveText(["Top 3", "Top 7", "Top 10", "Top 15", "Top 20", "All"]);
+    await expect(order.locator("option")).toHaveText(["Best creature", "Highest value"]);
+    await expect(show).toHaveValue("7");
+    await expect(order).toHaveValue("best");
+    await expect(page.getByText("Show", { exact: true })).toBeVisible();
+    await expect(page.getByText("Order by", { exact: true })).toBeVisible();
+    // All shows every creature, with no line for the rest.
+    await show.selectOption({ label: "All" });
+    await expect(red.locator("li")).toHaveCount(14);
+    await expect(page.getByTestId("composition-more-red")).toHaveCount(0);
+    // By Highest value (count × value per creature), Pink's 1,234 Sea Dogs come before her 2 Azure Dragons.
+    const pink = page.getByTestId("composition-pink").locator("li");
+    await expect(pink.first().locator("img")).toHaveAttribute("alt", "Azure Dragon");
+    await order.selectOption({ label: "Highest value" });
+    await expect(pink.first().locator("img")).toHaveAttribute("alt", "Sea Dog");
+    await expect(pink.first()).toContainText("1,234");
+    // Changing either leaves the day where it was.
+    await page.getByTestId("previous-day").click();
+    await expect(page.getByTestId("day-shown")).toHaveText("Day 1");
+    await show.selectOption({ label: "Top 3" });
+    await expect(red.locator("li")).toHaveCount(3);
+    await expect(page.getByTestId("composition-more-red")).toHaveText("and 11 more");
+    await order.selectOption({ label: "Best creature" });
+    await expect(pink.first().locator("img")).toHaveAttribute("alt", "Azure Dragon");
+    await expect(page.getByTestId("day-shown")).toHaveText("Day 1");
+    // The choice is remembered.
+    await page.reload();
+    await expect(page.getByTestId("composition-top")).toHaveValue("3");
+    await expect(page.getByTestId("composition-red").locator("li")).toHaveCount(3);
+});
+
+test("Army composition rows are a picture and a count, the name on hover", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, CREATURES);
+    await showChart(page, "mainHeroArmyValue");
+    await page.getByTestId("next-chart").click();
+    await page.getByTestId("composition-top").selectOption({ label: "All" });
+    const first = page.getByTestId("composition-red").locator("li").first();
+    const picture = first.locator("img");
+    await expect(picture).toHaveAttribute("alt", "Archangel");
+    // The name shows in our own tooltip on hover, not the browser's.
+    await expect(picture).not.toHaveAttribute("title");
+    // The name is not written out in the row: only the count is.
+    await expect(first).toHaveText("7");
+    await expect(page.getByTestId("composition-red").locator("li")).toHaveCount(14);
+    // The heading is two lines: the dot and name, then the strength.
+    const heading = page.getByTestId("composition-red").locator("h3");
+    const name = heading.getByText("Red", { exact: true });
+    const strength = page.getByTestId("composition-strength-red");
+    expect((await strength.boundingBox())!.y).toBeGreaterThan((await name.boundingBox())!.y + 8);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("Army composition columns are narrow, and still fit a five-digit count", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, CREATURES);
+    await showChart(page, "mainHeroArmyValue");
+    // Give Red 12,345 Archangels on the last day in the remembered game.
+    await page.evaluate(() => {
+        const key = "h3thievesguild.lastGame.v1";
+        const game = JSON.parse(localStorage.getItem(key)!);
+        game.dataset.players.find((p: { id: string }) => p.id === "red").creatures[1][0].count = 12345;
+        localStorage.setItem(key, JSON.stringify(game));
+    });
+    await page.reload();
+    await page.getByTestId("next-chart").click();
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    const first = page.getByTestId("composition-red").locator("li").first();
+    await expect(first).toHaveText("12,345");
+    // Four columns across at 1024 px.
+    const tops = await page.locator(COLUMNS).evaluateAll((columns) => columns.map((c) => c.getBoundingClientRect().top));
+    expect(tops.filter((top) => top === tops[0])).toHaveLength(4);
+    // At the narrowest a column gets, the picture and the count fit on one line.
+    const fits = await page.evaluate(() => {
+        const grid = document.querySelector<HTMLElement>('[data-testid="composition-red"]')!.parentElement!;
+        grid.style.width = "84px";
+        const row = document.querySelector<HTMLElement>('[data-testid="composition-red"] li')!;
+        const column = row.closest("section")!.getBoundingClientRect();
+        return { width: Math.round(column.width), overflow: row.scrollWidth - row.clientWidth, height: row.getBoundingClientRect().height };
+    });
+    expect(fits).toEqual({ width: 84, overflow: 0, height: 32 });
+    // Eight columns across at 1400 px.
+    await page.reload();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await expect(page.locator(COLUMNS)).toHaveCount(8);
+    const wide = await page.locator(COLUMNS).evaluateAll((columns) => columns.map((c) => c.getBoundingClientRect().top));
+    expect(new Set(wide).size).toBe(1);
+});
+
+test("an Army composition picture names its creature at once on hover, with the count beside it", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, CREATURES);
+    await showChart(page, "mainHeroArmyValue");
+    await page.getByTestId("next-chart").click();
+    const first = page.getByTestId("composition-red").locator("li").first();
+    const picture = first.locator("img");
+    await expect(picture).toHaveAttribute("alt", "Archangel");
+    // Our own tooltip, not the browser's, which waits about a second.
+    await expect(page.locator('[title="Archangel"]')).toHaveCount(0);
+    await picture.hover();
+    const tip = page.getByRole("tooltip");
+    await expect(tip).toBeVisible({ timeout: 100 });
+    await expect(tip).toHaveText("Archangel");
+    // Above the picture, and inside the window.
+    const tipBox = (await tip.boundingBox())!;
+    const pictureBox = (await picture.boundingBox())!;
+    expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(pictureBox.y + 0.5);
+    expect(tipBox.x).toBeGreaterThanOrEqual(0);
+    // The count sits right after its picture, not at the far edge of the column.
+    const countBox = (await first.locator(".count").boundingBox())!;
+    expect(countBox.x - (pictureBox.x + pictureBox.width)).toBeLessThanOrEqual(10);
+    // Moving off the picture hides the tooltip.
+    await page.mouse.move(1, 1);
+    await expect(tip).toHaveCount(0);
+    // A picture at the window's very edge keeps its tooltip inside the window.
+    await picture.evaluate((img) => {
+        const grid = img.closest("section")!.parentElement!;
+        grid.style.transform = `translateX(${2 - img.getBoundingClientRect().left}px)`;
+    });
+    await picture.hover();
+    const edgeTip = (await page.getByRole("tooltip").boundingBox())!;
+    expect(edgeTip.x).toBeGreaterThanOrEqual(0);
+});
+
+test("an Army composition creature without a picture shows its name, cut short to fit", async ({ page }) => {
+    await choose(page, CREATURES);
+    await showChart(page, "mainHeroArmyValue");
+    await page.evaluate(() => {
+        const key = "h3thievesguild.lastGame.v1";
+        const game = JSON.parse(localStorage.getItem(key)!);
+        const first = game.dataset.players.find((p: { id: string }) => p.id === "red").creatures[1][0];
+        first.icon = null;
+        first.name = "A creature with a very long name indeed";
+        localStorage.setItem(key, JSON.stringify(game));
+    });
+    await page.reload();
+    await page.getByTestId("next-chart").click();
+    const box = page.getByTestId("composition-red").locator("li").first().locator(".no-picture");
+    await expect(box).toHaveText("A creature with a very long name indeed");
+    await expect(box).toHaveAttribute("title", "A creature with a very long name indeed");
+    // One line, cut short with "…": text-overflow works only on a block, not on a flex box.
+    const style = await box.evaluate((b) => {
+        const s = getComputedStyle(b);
+        const inside = b.closest("li")!.getBoundingClientRect().right <= b.closest("section")!.getBoundingClientRect().right + 0.5;
+        return { display: s.display, textOverflow: s.textOverflow, whiteSpace: s.whiteSpace, cut: b.scrollWidth > b.clientWidth, height: b.getBoundingClientRect().height, inside };
+    });
+    expect(style).toEqual({ display: "block", textOverflow: "ellipsis", whiteSpace: "nowrap", cut: true, height: 32, inside: true });
+});
+
+test("the Kingdom army strength strip chooses the Army composition day", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await choose(page, longGame());
+    await showChart(page, "mainHeroArmyValue");
+    await page.getByTestId("next-chart").click();
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    const strip = page.getByTestId("strength-strip");
+    const shownDay = page.getByTestId("day-shown");
+    await expect(shownDay).toHaveText("Day 63");
+    // A line per player shown, and a line on the day shown, as the chart holds them.
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await expect(strip).toHaveAttribute("data-series", "red,blue,tan,green,orange,purple,teal");
+    await expect(strip).toHaveAttribute("data-day-line", "62");
+    // For screen readers, the day as the page shows it.
+    await expect(strip).toHaveAttribute("aria-valuetext", "Day 63");
+    // A right-click does not choose a day.
+    const box = (await strip.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.click(box.x + 4, y, { button: "right" });
+    await page.keyboard.press("Escape");
+    await expect(shownDay).toHaveText("Day 63");
+    // Clicking near the left edge shows the first day, and the day line moves there.
+    await page.mouse.click(box.x + 4, y);
+    await expect(shownDay).toHaveText("Day 1");
+    await expect(strip).toHaveAttribute("data-day-line", "0");
+    await expect(strip).toHaveAttribute("aria-valuetext", "Day 1");
+    // Dragging to the right moves the day forward, the columns following.
+    const dayNumber = async () => Number((await shownDay.textContent())!.replace("Day ", ""));
+    await page.mouse.move(box.x + 4, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.3, y, { steps: 5 });
+    await expect.poll(dayNumber).toBeGreaterThan(5);
+    const partway = await dayNumber();
+    await page.mouse.move(box.x + box.width * 0.7, y, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(dayNumber).toBeGreaterThan(partway);
+    const dragged = await dayNumber();
+    // With the strip focused, the arrow keys step through the days, not the charts.
+    await strip.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(shownDay).toHaveText(`Day ${dragged - 1}`);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(shownDay).toHaveText(`Day ${dragged + 1}`);
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    // Home and End go to the first and last saved day, as for any slider.
+    await page.keyboard.press("Home");
+    await expect(shownDay).toHaveText("Day 1");
+    await page.keyboard.press("End");
+    await expect(shownDay).toHaveText("Day 63");
+    await expect(strip).toHaveAttribute("data-day-line", "62");
+    // Anywhere else, they still step through the charts.
+    await page.locator("body").click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("table-heroes")).toHaveCount(1);
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("heading", { name: "Army composition", level: 2 })).toBeVisible();
+    // Hiding a player takes their line off the strip as well as their column.
+    await page.getByTestId("chip-red").click();
+    await expect(strip).toHaveAttribute("data-series", "blue,tan,green,orange,purple,teal");
+    await expect(page.getByTestId("composition-red")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // With every player hidden, only the day line is left.
+    for (const id of ["blue", "tan", "green", "orange", "purple", "teal"]) {
+        await page.getByTestId(`chip-${id}`).click();
+    }
+    await expect(strip).toHaveAttribute("data-series", "");
+    await expect(strip).toHaveAttribute("data-day-line", "62");
+    await expect(page.locator(COLUMNS)).toHaveCount(0);
+    expect(errors).toEqual([]);
 });
 
 test("the Resources chart sums the ticked resources", async ({ page }) => {

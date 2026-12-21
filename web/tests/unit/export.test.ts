@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chartTitle, chartTitleText, exportedStats, fileName, printable } from "../../src/lib/export";
+import { ARMY_COMPOSITION_ID, withArmyComposition } from "../../src/lib/composition";
 import { RESOURCE_IDS, withResourcesChart } from "../../src/lib/resources";
 import { DEFAULT_ARTIFACT_CLASSES, withArtifactCharts } from "../../src/lib/artifacts";
 import { crc32, zipStore } from "../../src/lib/zip";
@@ -132,6 +133,12 @@ describe("the Resources chart as an image", () => {
         const none = exportedStats(withResourcesChart(full, []), []).map((s) => s.id);
         expect(none).not.toContain("resources");
         expect(none).toEqual(all.filter((id) => id !== "resources"));
+    });
+
+    it("export all skips Army composition", () => {
+        const shown = withArmyComposition(withResourcesChart(full, RESOURCE_IDS));
+        expect(shown.playerStats.map((s) => s.id)).toContain(ARMY_COMPOSITION_ID);
+        expect(exportedStats(shown, RESOURCE_IDS).map((s) => s.id)).not.toContain(ARMY_COMPOSITION_ID);
     });
 });
 

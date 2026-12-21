@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_HANDICAP_INPUTS } from "../../src/lib/handicap";
-import { DEFAULT_OPTIONS, cleanOptions } from "../../src/lib/options";
+import { COMPOSITION_ORDERS, COMPOSITION_TOPS, DEFAULT_OPTIONS, cleanOptions } from "../../src/lib/options";
 import { RESOURCE_IDS } from "../../src/lib/resources";
 import { DEFAULT_ARTIFACT_CLASSES } from "../../src/lib/artifacts";
 import {
@@ -100,13 +100,24 @@ describe("remembering the chart options", () => {
             chartType: "lines",
             resources: [...RESOURCE_IDS],
             artifactClasses: DEFAULT_ARTIFACT_CLASSES,
+            compositionTop: 7,
+            compositionOrder: "best",
         });
         expect(recallOptions()).toEqual(DEFAULT_OPTIONS);
     });
 
     it("stores and restores them, apart from the game", () => {
-        const options = { xAxis: "date", chartType: "share", resources: ["wood", "ore"], artifactClasses: ["relic"] } as const;
-        expect(rememberOptions({ ...options, resources: [...options.resources], artifactClasses: [...options.artifactClasses] })).toBe(true);
+        const options = {
+            xAxis: "date",
+            chartType: "share",
+            resources: ["wood", "ore"],
+            artifactClasses: ["relic"],
+            compositionTop: "all",
+            compositionOrder: "total",
+        } as const;
+        expect(
+            rememberOptions({ ...options, resources: [...options.resources], artifactClasses: [...options.artifactClasses] }),
+        ).toBe(true);
         expect(recallOptions()).toEqual(options);
         forgetGame();
         expect(recallOptions()).toEqual(options);
@@ -124,7 +135,7 @@ describe("remembering the chart options", () => {
 
     it("ticks the default artifact classes for options stored before there were any", () => {
         localStorage.setItem(OPTIONS_KEY, '{"xAxis":"date","chartType":"share","resources":["wood"]}');
-        expect(recallOptions()).toEqual({ xAxis: "date", chartType: "share", resources: ["wood"], artifactClasses: DEFAULT_ARTIFACT_CLASSES });
+        expect(recallOptions()).toEqual({ ...DEFAULT_OPTIONS, xAxis: "date", chartType: "share", resources: ["wood"] });
     });
 
     it("keeps only known artifact classes from the stored choice, in class order, and an empty choice empty", () => {
@@ -141,6 +152,28 @@ describe("remembering the chart options", () => {
         expect(recallOptions().resources).toEqual(["gems"]);
         localStorage.setItem(OPTIONS_KEY, '{"resources":[]}');
         expect(recallOptions().resources).toEqual([]);
+    });
+
+    it("keeps a valid Army composition choice, and falls back to Top 7 and Best creature otherwise", () => {
+        expect(cleanOptions({ compositionTop: 15, compositionOrder: "total" })).toEqual({
+            ...DEFAULT_OPTIONS,
+            compositionTop: 15,
+            compositionOrder: "total",
+        });
+        expect(cleanOptions({ compositionTop: "all" }).compositionTop).toBe("all");
+        for (const top of [5, "7", 0, null, "everything"]) {
+            expect(cleanOptions({ compositionTop: top }).compositionTop).toBe(7);
+        }
+        for (const order of ["worst", 1, null]) {
+            expect(cleanOptions({ compositionOrder: order }).compositionOrder).toBe("best");
+        }
+        localStorage.setItem(OPTIONS_KEY, '{"compositionTop":5,"compositionOrder":"worst"}');
+        expect(recallOptions()).toEqual(DEFAULT_OPTIONS);
+    });
+
+    it("labels the Army composition choices as the game would", () => {
+        expect(COMPOSITION_TOPS.map((t) => t.label)).toEqual(["Top 3", "Top 7", "Top 10", "Top 15", "Top 20", "All"]);
+        expect(COMPOSITION_ORDERS.map((o) => o.label)).toEqual(["Best creature", "Highest value"]);
     });
 
     it("falls back to the default for anything not valid", () => {

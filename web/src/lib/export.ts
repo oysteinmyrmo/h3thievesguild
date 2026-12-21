@@ -4,6 +4,7 @@
 // whatever the size of the window.
 
 import { statChartOption, type ChartSettings } from "./chart";
+import { ARMY_COMPOSITION_ID } from "./composition";
 import { echarts } from "./echarts";
 import type { ChartType } from "./options";
 import { DEFAULT_ARTIFACT_CLASSES, artifactsTitle, isArtifactChart, type ArtifactClass } from "./artifacts";
@@ -72,7 +73,7 @@ export function chartTitle(
 
 /**
  * The charts to save with "all charts": every one, but Resources only when a resource is ticked,
- * and the artifact charts only when a class is.
+ * the artifact charts only when a class is, and not Army composition, which is no chart.
  */
 export function exportedStats(
     dataset: Dataset,
@@ -80,7 +81,10 @@ export function exportedStats(
     artifactClasses: readonly ArtifactClass[] = DEFAULT_ARTIFACT_CLASSES,
 ): StatInfo[] {
     return dataset.playerStats.filter(
-        (s) => (s.id !== RESOURCES_STAT_ID || resources.length > 0) && (!isArtifactChart(s.id) || artifactClasses.length > 0),
+        (s) =>
+            (s.id !== RESOURCES_STAT_ID || resources.length > 0) &&
+            (!isArtifactChart(s.id) || artifactClasses.length > 0) &&
+            s.id !== ARMY_COMPOSITION_ID,
     );
 }
 

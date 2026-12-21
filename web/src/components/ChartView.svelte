@@ -1,8 +1,11 @@
 <script lang="ts">
     import ArtifactClassPicker from "./ArtifactClassPicker.svelte";
+    import ArmyComposition from "./ArmyComposition.svelte";
+    import CompositionOptions from "./CompositionOptions.svelte";
     import DisplayOptions from "./DisplayOptions.svelte";
     import ResourcePicker from "./ResourcePicker.svelte";
     import StatChart from "./StatChart.svelte";
+    import { ARMY_COMPOSITION_ID, withArmyComposition } from "../lib/composition";
     import { chartFileName, chartPng, chartsZip, download, fileName, printable } from "../lib/export";
     import { isArtifactChart, withArtifactCharts } from "../lib/artifacts";
     import { game } from "../lib/game.svelte";
@@ -16,11 +19,13 @@
     let { dataset, stat }: { dataset: Dataset; stat?: string } = $props();
 
     /**
-     * The data set as the page shows it: one Resources chart for the six resources, and three
-     * artifact charts for the 18 artifact statistics.
+     * The data set as the page shows it: one Resources chart for the six resources, three artifact
+     * charts for the 18 artifact statistics, and Army composition.
      */
     const shown = $derived(
-        withArtifactCharts(withResourcesChart(dataset, game.options.resources), game.options.artifactClasses),
+        withArmyComposition(
+            withArtifactCharts(withResourcesChart(dataset, game.options.resources), game.options.artifactClasses),
+        ),
     );
     const cats = $derived(categories(shown.playerStats));
     // An address naming a single resource, bookmarked before there was a Resources chart, opens it.
@@ -30,6 +35,8 @@
     /** The same for an artifact chart with no class ticked. */
     const noArtifactClasses = $derived(isArtifactChart(at?.current.id) && game.options.artifactClasses.length === 0);
     const empty = $derived(noResources || noArtifactClasses);
+    /** Army composition is a view, not a chart: no chart options, and no PNG of its own. */
+    const composition = $derived(at?.current.id === ARMY_COMPOSITION_ID);
 
     function show(to: StatInfo) {
         router.go({ page: "saves", stat: to.id });
@@ -115,34 +122,43 @@
 
     <section class="view" aria-label={at.current.name}>
         <div class="main">
-            <h2>{at.current.name}</h2>
+            <div class="title">
+                <h2>{at.current.name}</h2>
+                {#if composition}
+                    <CompositionOptions />
+                {/if}
+            </div>
             <!-- Games remembered before descriptions have none, which reads like null. -->
-            {#if at.current.description}
+            {#if at.current.description && !composition}
                 <p class="description" data-testid="chart-description">{at.current.description}</p>
             {/if}
             <!-- One height for every chart, the checkboxes included, so Previous and Next stay put. -->
-            <div class="plot">
+            <div class="plot" class:grows={composition}>
                 {#if at.current.id === RESOURCES_STAT_ID}
                     <ResourcePicker />
                 {:else if isArtifactChart(at.current.id)}
                     <ArtifactClassPicker />
                 {/if}
-                <div class="chart">
-                    {#if noResources}
-                        <p class="empty" data-testid="no-resources">Tick a resource to show it</p>
-                    {:else if noArtifactClasses}
-                        <p class="empty" data-testid="no-artifact-classes">Tick a class to show it</p>
-                    {:else}
-                        <StatChart
-                            dataset={shown}
-                            stat={at.current}
-                            hidden={game.hidden}
-                            names={game.names}
-                            compact={false}
-                            options={game.options}
-                        />
-                    {/if}
-                </div>
+                {#if composition}
+                    <ArmyComposition dataset={shown} />
+                {:else}
+                    <div class="chart">
+                        {#if noResources}
+                            <p class="empty" data-testid="no-resources">Tick a resource to show it</p>
+                        {:else if noArtifactClasses}
+                            <p class="empty" data-testid="no-artifact-classes">Tick a class to show it</p>
+                        {:else}
+                            <StatChart
+                                dataset={shown}
+                                stat={at.current}
+                                hidden={game.hidden}
+                                names={game.names}
+                                compact={false}
+                                options={game.options}
+                            />
+                        {/if}
+                    </div>
+                {/if}
             </div>
             <nav class="stepper" aria-label="Charts">
                 <button
@@ -187,15 +203,19 @@
             </nav>
         </div>
         <aside class="side">
-            <DisplayOptions />
+            {#if !composition}
+                <DisplayOptions />
+            {/if}
             <div class="downloads">
-                <button
-                    data-testid="download-chart"
-                    disabled={exporting !== undefined || empty}
-                    onclick={() => savePng(at.current)}
-                >
-                    {exporting === at.current.id ? "Saving…" : "⤓ Download PNG"}
-                </button>
+                {#if !composition}
+                    <button
+                        data-testid="download-chart"
+                        disabled={exporting !== undefined || empty}
+                        onclick={() => savePng(at.current)}
+                    >
+                        {exporting === at.current.id ? "Saving…" : "⤓ Download PNG"}
+                    </button>
+                {/if}
                 <button data-testid="download-all" disabled={exporting !== undefined} onclick={saveAll}>
                     {exporting === "all" ? "Saving charts…" : "⤓ Download all as PNG (zip)"}
                 </button>
@@ -241,6 +261,15 @@
         padding: 16px;
     }
 
+    /* Army composition's options at the right of its name, or under it when there is no room. */
+    .title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+    }
+
     h2 {
         margin: 0;
         font-size: 18px;
@@ -259,6 +288,13 @@
         gap: 8px;
         height: min(68vh, 640px);
         margin-top: 8px;
+    }
+
+    /* Army composition is at least a chart's height, so Previous and Next stay put, and grows
+       to show every creature. */
+    .plot.grows {
+        height: auto;
+        min-height: min(68vh, 640px);
     }
 
     /* The chart takes what the checkboxes leave. */
