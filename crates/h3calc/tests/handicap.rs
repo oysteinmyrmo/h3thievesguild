@@ -1,6 +1,6 @@
 //! The handicap calculation, checked against the C++ Handicap tool in homm3webtools.
 
-use h3calc::{Amounts, Difficulty, HandicapError, HandicapInput, HandicapResult, Transfer, calculate};
+use h3calc::{Amounts, Difficulty, HandicapError, HandicapInput, HandicapResult, InGameHandicap, Transfer, calculate};
 use serde::Deserialize;
 
 const DIFFICULTIES: [Difficulty; 5] = [
@@ -21,6 +21,9 @@ struct GoldenCase {
     id: String,
     difficulty: Difficulty,
     handicaps: Vec<u8>,
+    /// In-game handicap steps: 0 none, 1 mild, 2 severe.
+    #[serde(rename = "inGame")]
+    in_game: Vec<u8>,
     players: Vec<GoldenAmounts>,
     transfers: Vec<GoldenTransfer>,
 }
@@ -41,20 +44,36 @@ struct GoldenTransfer {
     magic: i32,
 }
 
-fn run(difficulty: Difficulty, handicaps: &[u8]) -> HandicapResult {
+fn run(difficulty: Difficulty, handicaps: &[u8], in_game_handicaps: &[InGameHandicap]) -> HandicapResult {
     calculate(&HandicapInput {
         difficulty,
         handicaps: handicaps.to_vec(),
+        in_game_handicaps: in_game_handicaps.to_vec(),
     })
     .unwrap()
+}
+
+/// No in-game handicap for any of `count` players.
+fn none(count: usize) -> Vec<InGameHandicap> {
+    vec![InGameHandicap::None; count]
+}
+
+fn in_game(step: u8) -> InGameHandicap {
+    match step {
+        0 => InGameHandicap::None,
+        1 => InGameHandicap::Mild,
+        2 => InGameHandicap::Severe,
+        _ => panic!("no in-game handicap step {step}"),
+    }
 }
 
 #[test]
 fn matches_the_cpp_tool_for_every_golden_case() {
     let golden: Golden = serde_json::from_str(include_str!("golden/handicap.json")).unwrap();
-    assert_eq!(golden.cases.len(), 36);
+    assert_eq!(golden.cases.len(), 56);
     for case in golden.cases {
-        let result = run(case.difficulty, &case.handicaps);
+        let in_game: Vec<InGameHandicap> = case.in_game.iter().map(|&step| in_game(step)).collect();
+        let result = run(case.difficulty, &case.handicaps, &in_game);
         let players: Vec<Amounts> = result.players.iter().map(|p| p.resources).collect();
         let expected: Vec<Amounts> = case
             .players
@@ -88,7 +107,7 @@ fn matches_the_cpp_tool_for_every_golden_case() {
 
 #[test]
 fn red_sends_blue_one_of_each_from_rounding() {
-    let result = run(Difficulty::Expert, &[6, 2, 10]);
+    let result = run(Difficulty::Expert, &[6, 2, 10], &none(3));
     // As the golden value says. Phase 2 removes this transfer.
     assert_eq!(
         result.players[0].resources,
@@ -114,7 +133,7 @@ fn red_sends_blue_one_of_each_from_rounding() {
 
 #[test]
 fn impossible_starts_below_zero() {
-    let result = run(Difficulty::Impossible, &[0, 0, 0]);
+    let result = run(Difficulty::Impossible, &[0, 0, 0], &none(3));
     for player in &result.players {
         assert_eq!(
             player.resources,
@@ -131,7 +150,7 @@ fn impossible_starts_below_zero() {
 fn no_handicaps_mean_no_transfers_and_no_marketplace() {
     for difficulty in DIFFICULTIES {
         for count in 2..=8 {
-            let result = run(difficulty, &vec![0; count]);
+            let result = run(difficulty, &vec![0; count], &none(count));
             assert_eq!(result.players.len(), count);
             assert!(result.transfers.is_empty(), "{difficulty:?}, {count} players");
             assert!(
@@ -585,7 +604,7 @@ fn the_results_add_up_to_the_starts() {
         );
     }
     for (difficulty, handicaps) in setups {
-        let result = run(difficulty, &handicaps);
+        let result = run(difficulty, &handicaps, &none(handicaps.len()));
         let count = i32::try_from(handicaps.len()).unwrap();
         let start = start(difficulty);
         let total = result.players.iter().fold(
@@ -635,7 +654,7 @@ fn the_results_add_up_to_the_starts() {
 #[test]
 fn nobody_both_sends_and_receives_a_resource() {
     for (difficulty, handicaps) in setups() {
-        let result = run(difficulty, &handicaps);
+        let result = run(difficulty, &handicaps, &none(handicaps.len()));
         let parts: [fn(&Amounts) -> i32; 3] = [|a| a.gold, |a| a.normal, |a| a.magic];
         for part in parts {
             let moving: Vec<&Transfer> = result.transfers.iter().filter(|t| part(&t.amounts) > 0).collect();
@@ -655,6 +674,7 @@ fn player_count_and_handicap_are_checked() {
     let check = |handicaps: Vec<u8>| {
         calculate(&HandicapInput {
             difficulty: Difficulty::Expert,
+            in_game_handicaps: none(handicaps.len()),
             handicaps,
         })
     };
@@ -670,4 +690,28 @@ fn player_count_and_handicap_are_checked() {
         "A handicap is 0.0 to 1.0, not 1.1."
     );
     assert!(check(vec![10, 10]).is_ok());
+}
+
+#[test]
+fn different_lengths_are_an_error() {
+    let result = calculate(&HandicapInput {
+        difficulty: Difficulty::Expert,
+        handicaps: vec![0, 2, 5],
+        in_game_handicaps: none(2),
+    });
+    assert_eq!(
+        result,
+        Err(HandicapError::InGameHandicapCount {
+            handicaps: 3,
+            in_game: 2
+        })
+    );
+    assert_eq!(
+        HandicapError::InGameHandicapCount {
+            handicaps: 3,
+            in_game: 2
+        }
+        .to_string(),
+        "Each player needs one in-game handicap: 3 handicaps but 2 in-game handicaps."
+    );
 }

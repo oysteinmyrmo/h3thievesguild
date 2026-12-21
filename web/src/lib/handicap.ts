@@ -115,9 +115,11 @@ export function transferText(transfer: Transfer, inputs: HandicapInputs): string
 
 /** Each playing player's result, and the transfers. The WebAssembly module must be loaded. */
 export function calculateHandicap(inputs: HandicapInputs): HandicapResult {
+    const playing = inputs.players.slice(0, inputs.count);
     return handicap({
         difficulty: inputs.difficulty,
-        handicaps: inputs.players.slice(0, inputs.count).map((p) => p.handicap),
+        handicaps: playing.map((p) => p.handicap),
+        inGameHandicaps: playing.map(() => "none"),
     });
 }
 

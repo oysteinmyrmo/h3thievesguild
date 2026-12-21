@@ -176,12 +176,19 @@ fn missing_days_are_null_with_a_warning_to_show() {
     assert!(get(&js, "missingDaysWarning").is_null());
 }
 
-/// A handicap input built as JavaScript would: `{ difficulty, handicaps: [...] }`.
+/// A handicap input built as JavaScript would: `{ difficulty, handicaps: [...], inGameHandicaps: [...] }`,
+/// with no in-game handicaps.
 fn handicap_input(difficulty: &str, handicaps: &[u8]) -> JsValue {
+    handicap_input_in_game(difficulty, handicaps, &vec!["none"; handicaps.len()])
+}
+
+fn handicap_input_in_game(difficulty: &str, handicaps: &[u8], in_game: &[&str]) -> JsValue {
     let input = Object::new();
     Reflect::set(&input, &"difficulty".into(), &difficulty.into()).unwrap();
     let list: Array = handicaps.iter().map(|&h| JsValue::from(h)).collect();
     Reflect::set(&input, &"handicaps".into(), &list).unwrap();
+    let list: Array = in_game.iter().map(|&h| JsValue::from(h)).collect();
+    Reflect::set(&input, &"inGameHandicaps".into(), &list).unwrap();
     input.into()
 }
 
@@ -200,6 +207,19 @@ fn handicap_gives_plain_objects() {
         normalize(first),
         normalize(serde_json::json!({ "from": 0, "to": 1, "amounts": { "gold": 1, "normal": 1, "magic": 1 } }))
     );
+}
+
+#[wasm_bindgen_test]
+fn handicap_reads_the_in_game_handicap() {
+    let js = handicap(handicap_input_in_game(
+        "expert",
+        &[0, 0, 0],
+        &["severe", "none", "none"],
+    ))
+    .unwrap();
+    let players: Array = get(&js, "players").dyn_into().unwrap();
+    assert_eq!(get(&get(&players.get(0), "resources"), "gold").as_f64(), Some(4000.0));
+    assert_eq!(get(&get(&players.get(1), "resources"), "gold").as_f64(), Some(7000.0));
 }
 
 #[wasm_bindgen_test]
